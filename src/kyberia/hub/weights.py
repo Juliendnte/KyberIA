@@ -37,7 +37,13 @@ def resolve_weights(ref: str | None) -> str | None:
         return ref
     try:
         from huggingface_hub import hf_hub_download
+        from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
     except ImportError as e:
         raise ImportError("huggingface_hub manquant : `uv sync --extra hub`") from e
     repo, path, revision = parse_ref(ref)
-    return hf_hub_download(repo_id=repo, filename=path, revision=revision)
+    try:
+        return hf_hub_download(repo_id=repo, filename=path, revision=revision)
+    except (EntryNotFoundError, RepositoryNotFoundError) as e:
+        raise FileNotFoundError(
+            f"{ref} introuvable ({repo}/{path}) : poids pas encore publiés, ou HF_TOKEN sans accès"
+        ) from e
