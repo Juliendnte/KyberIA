@@ -19,7 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 # Lourds : installés seulement par ceux qui entraînent / infèrent.
 torch = ["torch>=2.6", "torchvision>=0.21"]
-yolo = ["ultralytics>=8.3"]
+yolo = ["ultralytics>=8.3", "lap>=0.5"]   # lap : requis par le suivi ByteTrack
 hub = ["huggingface_hub>=0.35"]   # poids sur le Hub + HF Jobs
 storage = ["boto3>=1.35"]         # Garage (API S3)
 
