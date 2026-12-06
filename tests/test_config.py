@@ -69,3 +69,15 @@ def test_variables(tmp_path):
     (tmp_path / "bad.yaml").write_text("name: p\nsource: {name: '${nope}'}\n")
     with pytest.raises(KeyError, match="nope"):
         load_config(tmp_path / "bad.yaml", PipelineConfig)
+
+
+def test_gesture_labels_target_dataset_classes():
+    """Les gestes renommés dans l'analyse doivent exister dans le dataset de gestes."""
+    import yaml
+
+    names = set(yaml.safe_load((CONFIGS / "datasets/gestures.yaml").read_text())["names"].values())
+    cfg = load_config(CONFIGS / "analysis/default.yaml", AnalysisConfig)
+    step = next(s for s in cfg.steps if s.name == "assign_actions")
+    assert set(step.params["gesture_labels"].values()) <= names
+    complexes = next(s for s in cfg.steps if s.name == "complexes")
+    assert set(complexes.params["gesture_complexes"]) <= names
