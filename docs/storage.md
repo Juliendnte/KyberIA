@@ -18,7 +18,10 @@ MinIO + MongoDB de l'ancienne équipe. Les données du projet y vivent, **jamais
 ```bash
 cp .env.example .env    # remplir les secrets, commandes de génération en commentaire
 docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
+docker compose -f deploy/docker-compose.yml logs garage | grep "Garage prêt"
 ```
+
+Sous WSL2, démarrer Docker Desktop d'abord (`docker info` doit répondre).
 
 Au premier démarrage, `deploy/garage/entrypoint.sh` configure le nœud, importe la clé
 `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` et crée les buckets. Les secrets ne sont plus
@@ -26,7 +29,13 @@ Au premier démarrage, `deploy/garage/entrypoint.sh` configure le nœud, importe
 
 - API S3 : port 3900. API d'admin : 3903, limitée à `127.0.0.1`.
 - Données dans le volume `garage_data` : à sauvegarder, il n'y a pas de réplication.
-- Format de clé imposé par Garage : `GK` + 24 hexa (`echo GK$(openssl rand -hex 12)`).
+- Format de clé imposé par Garage : `GK` + 24 hexa
+  (`python3 -c "import secrets; print('GK' + secrets.token_hex(12))"`). Le conteneur
+  refuse de démarrer sinon, plutôt que d'échouer plus loin sur `key import`.
+- `GARAGE_RPC_SECRET` et `GARAGE_ADMIN_TOKEN` sont obligatoires.
+
+Vérifié le 2026-12-06 (Garage v1.0.1, conteneur jetable) : initialisation, import de la
+clé, création des 4 buckets, puis `kyberia storage put` (fichier et dossier), `ls`, `get`.
 
 ## Utilisation
 

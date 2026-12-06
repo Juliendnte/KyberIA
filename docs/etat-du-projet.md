@@ -1,0 +1,90 @@
+# État du projet
+
+> Dernière mise à jour : **6 décembre 2026**. À tenir à jour à chaque étape importante
+> (c'est aussi la base de la documentation de passation pour la prochaine équipe).
+
+## En une phrase
+
+L'architecture est complète et testée de bout en bout sur des données synthétiques. La
+détection des joueurs avec suivi et le stockage Garage marchent pour de vrai. Il n'y a pas
+encore eu d'analyse d'un vrai match : il manque les **vidéos** (Lionel) et des **poids
+TrackNet** en PyTorch.
+
+## Dépôt
+
+- `github.com/Juliendnte/KyberIA`. Le travail est sur **`dev`**. `main` est resté au commit
+  initial : à mettre à jour par une PR depuis `dev` une fois cette base relue.
+- 39 tests, tous verts (`uv run pytest`) ; ruff propre.
+- L'ancien dépôt (`KYBERIA`, équipe précédente) sert d'archive : n'y reprendre que de la
+  logique, jamais le README (il décrit un système qui n'existe pas).
+
+## Ce qui marche (vérifié pour de vrai)
+
+| Brique | Vérification |
+|---|---|
+| Configs, registres, variables `${…}`, validation stricte | tests |
+| Pipeline de frames + **YOLO joueurs + suivi ByteTrack** | vidéo de test : 4 personnes, même `track_id` sur 12 frames |
+| Export `predictions.csv` + `predictions.meta.json` | idem |
+| Analyse complète : phases de jeu, trajectoire, contacts, actions, complexes, stats | tests + `kyberia analyze` sur un match synthétique |
+| `kyberia match` avec calibration du terrain → zone + côté du joueur | `--skip-inference` sur données synthétiques |
+| Correction manuelle de `actions.csv` puis `kyberia restats` | tests |
+| Métriques : F1 à tolérance, F1 par geste, ballon, cosinus de trajectoire | tests |
+| **Garage** : démarrage, clé, 4 buckets, `storage put / ls / get` | conteneur jetable, Garage v1.0.1 |
+| **Hugging Face, lecture** : `hub pull hf://dev/yolo/best_lionel.pt` | téléchargé, 13 classes lues |
+| Compatibilité `huggingface_hub` 2.6 (fonctions et paramètres utilisés) | introspection, sans appel facturé |
+
+## En place mais jamais lancé
+
+- **TrackNet en inférence** : pas de poids (`hf://dev/tracknet/best.pt` n'existe pas).
+- **Modèle de gestes dans le pipeline** : poids téléchargeables, jamais passés sur une vraie
+  vidéo de volley.
+- **Publication sur le Hub** (`hub push-run`, `push-file`) et **jobs GPU** (`job run`).
+- **Conversion des annotations de gestes** (`scripts/convert_gesture_annotations.py`) : pas de vidéo.
+- Entraînements (`kyberia train`) : pas de données.
+
+## Bloquants
+
+| # | Bloquant | Conséquence | Qui |
+|---|---|---|---|
+| 1 | Vidéos des 5 matchs JO 2024 pas reçues | annotations de gestes (33 785 boîtes) inutilisables, rien à évaluer | Lionel |
+| 2 | Poids TrackNet en Keras (`.h5`), notre réseau est en PyTorch | pas de ballon → pas de contacts → pas de stats | équipe : convertir ou réentraîner |
+| 3 | Garage seulement en local | les jobs GPU HF ne peuvent pas lire les vidéos | équipe : choisir un hébergement (`storage.md`) |
+| 4 | Autorisation FFVB pas écrite | entraînement et stockage juridiquement fragiles | Lionel / FFVB |
+
+## Méthodes : premières versions à remplacer
+
+| Sujet | Aujourd'hui | Limite connue |
+|---|---|---|
+| Contacts | changement de direction du ballon > 60° | rebonds, filet et antennes donnent des faux positifs |
+| Complexes K0–K5 | ordre des possessions + geste pour K4 / K5 | règles à valider avec Lionel ; l'adversaire (loin) est mal détecté |
+| Gestes | `best_lionel.pt` (ancienne équipe), correspondance des 11 gestes remplie | jamais évalué sur un jeu de test séparé par match |
+| Gagné / perdu | colonne `outcome` remplie à la main | score non détecté |
+| Zones | calibration à la main (≥ 4 repères par position de caméra) | détection automatique des lignes : pas commencée |
+
+## Décisions en attente
+
+- Hébergement de Garage joignable depuis Internet (tunnel, VM en France, école…).
+- Propriétaire des dépôts (org `ynov` ou Lionel). Il suffit de changer `configs/hub.yaml`.
+- Licence (MIT évoquée), dépôts de poids publics ou privés.
+- RGPD : durée de conservation des vidéos brutes après analyse.
+- Veilles demandées par le prof : modèle du ballon (TrackNet / successeurs / YOLO) et modèle
+  des gestes (comparaison sur le F1), avec un document comparatif.
+
+## Points d'attention
+
+- **`uv sync --extra X` désinstalle les autres extras** : utiliser `uv sync --all-extras`.
+- **`.env`** : `S3_ACCESS_KEY_ID` doit être `GK` + 24 hexa, `GARAGE_ADMIN_TOKEN` est
+  obligatoire. Le conteneur refuse de démarrer sinon (voir `.env.example`).
+- `best_lionel.pt` détecte aussi `ball` et `net` : exclus du pipeline de gestes
+  (`classes: [2..12]`), mais la classe `ball` est une piste de détecteur de ballon.
+- Crédits HF partagés (150 $) : tester sur un extrait avant un match, toujours un `--timeout`.
+
+## Prochaines étapes
+
+1. Relire `dev`, puis le merger dans `main`.
+2. Convertir les poids TrackNet `.h5` → PyTorch (vérifier l'ordre Conv / BN / ReLU et le
+   format d'entrée), puis les publier en `hf://dev/tracknet/best.pt`.
+3. Obtenir les vidéos, régénérer le dataset de gestes, constituer un **jeu de test par match**.
+4. Évaluer la chaîne actuelle (ballon, contacts, gestes) : c'est la baseline à battre.
+5. Héberger Garage et faire tourner un premier `kyberia job run` sur un extrait.
+6. Les deux veilles (ballon, gestes) → choix des modèles.

@@ -99,8 +99,34 @@ de `hub.yaml`, puis lance `kyberia <commande>`. Logs en direct, puis durée et c
 - **Resource group** : `HF_RESOURCE_GROUP` attend l'identifiant de 24 caractères, pas le nom
   de l'organisation (`expected string to have exactly 24 characters`).
 - **Noms de classes** : `best_lionel.pt` a 13 classes nommées autrement que les 11 de
-  `configs/datasets/gestures.yaml`. Les correspondances vont dans `gesture_labels`
-  (`configs/analysis/default.yaml`), les noms réels se lisent dans `YOLO(poids).names`.
+  `configs/datasets/gestures.yaml` (lues le 2026-12-06) :
+
+  | id | classe | | id | classe |
+  |---|---|---|---|---|
+  | 0 | `ball` | | 7 | `player.defense.free_ball` |
+  | 1 | `net` | | 8 | `player.attack.4` |
+  | 2 | `player.serve` | | 9 | `player.attack.2-1` |
+  | 3 | `player.block` | | 10 | `player.attack.3-6` |
+  | 4 | `player.defense` | | 11 | `player.defense.assist` |
+  | 5 | `player.reception` | | 12 | `player.defense.dive` |
+  | 6 | `player.set` | | | |
+
+  La correspondance vers nos 11 gestes est dans `gesture_labels`
+  (`configs/analysis/default.yaml`). `ball` et `net` sont exclus à l'inférence
+  (`classes: [2..12]`). La classe `ball` pourrait servir de détecteur de ballon de secours
+  (piste de la réunion : « tester YOLO pour la balle »), à évaluer contre TrackNet.
+- **`huggingface_hub` 2.x** : version 2.6 installée, l'API utilisée (`run_job`,
+  `fetch_job_logs`, `inspect_job`, `create_repo(resource_group_id=…)`…) est inchangée.
+- **Poids absents** : `kyberia hub pull` renvoie un `FileNotFoundError` explicite
+  (cas actuel de `hf://dev/tracknet/best.pt`).
+
+## État (2026-12-06)
+
+| Fonction | Vérifié pour de vrai |
+|---|---|
+| `kyberia hub pull` (téléchargement `hf://`) | ✅ sur `hf://dev/yolo/best_lionel.pt` |
+| `kyberia hub push-run` / `push-file` | ❌ jamais lancé |
+| `kyberia job run` | ❌ jamais lancé (bloqué : Garage pas joignable depuis Internet) |
 
 ## À faire
 

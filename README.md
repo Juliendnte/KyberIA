@@ -11,12 +11,16 @@ vidéo ─► inférence (YOLO joueurs + suivi, TrackNet ballon, YOLO gestes) �
 ## Installation
 
 ```bash
-uv sync                                             # cœur : configs, pipelines, analyse
-uv sync --extra torch --extra yolo                  # + modèles (entraîner / inférer)
-uv sync --extra hub --extra storage                 # + Hugging Face et Garage
-uv run pre-commit install                           # hooks (ruff, notebooks, gros fichiers)
-cp .env.example .env                                # puis remplir (tokens HF, accès Garage)
+uv sync --all-extras                # tout : modèles (torch, yolo), Hugging Face, Garage
+uv run pre-commit install           # hooks (ruff, notebooks, gros fichiers)
+cp .env.example .env                # puis remplir (tokens HF, accès Garage)
 ```
+
+Extras : `torch`, `yolo` (modèles), `hub` (Hugging Face), `storage` (Garage). Le cœur
+(configs, pipelines, analyse) n'en a besoin d'aucun.
+
+> **Piège** : `uv sync --extra torch` **désinstalle** les extras non cités (hub, storage…).
+> Toujours lister tous ceux qu'on veut, ou utiliser `--all-extras`.
 
 ## Utilisation
 
@@ -76,6 +80,7 @@ tests/
 
 ## Documentation
 
+- [docs/etat-du-projet.md](docs/etat-du-projet.md) : ce qui marche, ce qui bloque, la suite
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : principes, flux de données, comment étendre
 - [docs/huggingface.md](docs/huggingface.md) : poids, jobs GPU, coûts
 - [docs/storage.md](docs/storage.md) : Garage, buckets, accès depuis les jobs

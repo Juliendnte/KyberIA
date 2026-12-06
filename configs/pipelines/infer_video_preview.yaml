@@ -29,7 +29,7 @@ steps:
   - name: infer
     params:
       key: gestures
-      model: {name: yolo, weights: "hf://dev/yolo/best_lionel.pt", params: {conf: 0.4}}
+      model: {name: yolo, weights: "hf://dev/yolo/best_lionel.pt", params: {conf: 0.4, classes: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}}
   - name: export_predictions_csv
     params: {path: "${output_dir}/predictions.csv"}
   - name: draw_predictions

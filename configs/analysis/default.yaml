@@ -66,10 +66,20 @@ steps:
       gesture_window_s: 0.3
       min_gesture_iou: 0.3
       # Classes du modèle de gestes -> vocabulaire du projet (configs/datasets/gestures.yaml).
-      # best_lionel.pt a 13 classes nommées autrement (ex. player.serve) : compléter
-      # avec `uv run python -c "from ultralytics import YOLO; print(YOLO('<poids>').names)"`.
+      # Noms lus dans best_lionel.pt (YOLO(...).names) le 2026-12-06. Ses classes 0 `ball`
+      # et 1 `net` sont exclues dès l'inférence (classes: [2..12] dans infer_video.yaml).
       gesture_labels:
         player.serve: serve
+        player.block: block
+        player.reception: reception
+        player.set: set
+        player.attack.4: attack_4
+        player.attack.2-1: attack_2-1
+        player.attack.3-6: attack_3-6
+        player.defense: defense
+        player.defense.assist: defense_assist
+        player.defense.dive: defense_dive
+        player.defense.free_ball: defense_freeball
 
   - name: complexes
     params:

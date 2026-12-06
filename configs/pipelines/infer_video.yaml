@@ -55,6 +55,9 @@ steps:
         params:
           # 0.4 : seuil retenu par l'ancienne équipe pour les gestes (moins de faux positifs).
           conf: 0.4
+          # best_lionel.pt détecte aussi 0 `ball` et 1 `net` : ce ne sont pas des gestes, une
+          # boîte « ball » sur un joueur serait prise pour son geste. Gestes = classes 2 à 12.
+          classes: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
   - name: export_predictions_csv
     params: {path: "${output_dir}/predictions.csv"}

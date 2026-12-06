@@ -22,6 +22,7 @@ personne. (Optionnel : un fichier `.github/CODEOWNERS` pour l'imposer.)
 ## Workflow git
 
 - `main` est toujours fonctionnel. On ne pousse pas directement dessus.
+- `dev` intègre le travail en cours ; il est fusionné dans `main` par PR une fois relu.
 - Une branche par sujet : `feat/tracknet-interpolation`, `fix/video-source-fps`, `exp/yolo11s-augm`.
 - PR petites et ciblées ; `uv run pytest` et `pre-commit` doivent passer.
 - Messages de commit à l'impératif : `Ajoute le filtre de flou`, `Corrige le padding TrackNet`.
@@ -50,6 +51,11 @@ personne. (Optionnel : un fichier `.github/CODEOWNERS` pour l'imposer.)
 
 Pour explorer et visualiser uniquement. Dès qu'une fonction sert deux fois, elle va dans `src/`.
 Nommage : `NN_initiales_sujet.ipynb` (ex. `03_jd_analyse_heatmaps.ipynb`).
+
+## État du projet
+
+[docs/etat-du-projet.md](docs/etat-du-projet.md) dit ce qui marche, ce qui bloque et la suite.
+Le mettre à jour dans la même PR que le changement qui le rend faux.
 
 ## Qualité
 

@@ -3,10 +3,15 @@
 # d'accès du projet, création des buckets. Idempotent grâce au marqueur.
 set -eu
 
-: "${GARAGE_RPC_SECRET:?manquant (openssl rand -hex 32)}"
-: "${GARAGE_ADMIN_TOKEN:?manquant (openssl rand -base64 32)}"
-: "${S3_ACCESS_KEY_ID:?manquant (format GK + 24 hexa : echo GK\$(openssl rand -hex 12))}"
-: "${S3_SECRET_ACCESS_KEY:?manquant (openssl rand -hex 32)}"
+# Génération des valeurs : voir .env.example.
+: "${GARAGE_RPC_SECRET:?manquant (64 hexa)}"
+: "${GARAGE_ADMIN_TOKEN:?manquant}"
+: "${S3_ACCESS_KEY_ID:?manquant (GK + 24 hexa)}"
+: "${S3_SECRET_ACCESS_KEY:?manquant (64 hexa)}"
+case "$S3_ACCESS_KEY_ID" in
+    GK????????????????????????) ;;
+    *) echo "S3_ACCESS_KEY_ID doit être GK suivi de 24 caractères hexa (voir .env.example)" >&2; exit 1 ;;
+esac
 export S3_REGION="${S3_REGION:-garage}"
 CAPACITY="${GARAGE_CAPACITY:-100G}"
 BUCKETS="${GARAGE_BUCKETS:-kyberia-raw kyberia-matches kyberia-outputs kyberia-datasets}"
