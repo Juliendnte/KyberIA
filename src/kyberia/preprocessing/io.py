@@ -1,6 +1,7 @@
 """Étapes qui écrivent sur disque. Elles laissent passer les frames (chaînables)."""
 
 import csv
+import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
@@ -48,21 +49,53 @@ class WriteVideo(Step):
                 writer.release()
 
 
+def meta_path(predictions_csv: str | Path) -> Path:
+    """`predictions.csv` -> `predictions.meta.json` (fps, taille, nombre de frames)."""
+    p = Path(predictions_csv)
+    return p.with_name(p.stem + ".meta.json")
+
+
 @STEPS.register("export_predictions_csv")
 class ExportPredictionsCsv(Step):
-    """Une ligne par détection / point, tous modèles confondus."""
+    """Une ligne par détection / point, tous modèles confondus.
 
-    FIELDS = ("source", "frame", "model", "kind", "label", "score", "x1", "y1", "x2", "y2")
+    Écrit aussi `<nom>.meta.json` (source, fps, largeur, hauteur, nombre de frames) :
+    l'analyse de match en a besoin et ne doit pas avoir à rouvrir la vidéo.
+    """
+
+    FIELDS = (
+        "source",
+        "frame",
+        "model",
+        "kind",
+        "label",
+        "score",
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "track_id",
+    )
 
     def __init__(self, path: str) -> None:
         self.path = Path(path)
 
     def __call__(self, frames: Iterable[Frame]) -> Iterator[Frame]:
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        meta: dict = {}
         with self.path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=self.FIELDS)
             writer.writeheader()
             for frame in frames:
+                if not meta:
+                    h, w = frame.image.shape[:2]
+                    meta = {
+                        "source": frame.source,
+                        "fps": frame.meta.get("fps"),
+                        "width": w,
+                        "height": h,
+                    }
+                meta["n_frames"] = frame.index + 1
                 base = {"source": frame.source, "frame": frame.index}
                 for model, pred in frame.predictions.items():
                     for d in pred.detections:
@@ -78,6 +111,7 @@ class ExportPredictionsCsv(Step):
                                 "y1": y1,
                                 "x2": x2,
                                 "y2": y2,
+                                "track_id": d.track_id,
                             }
                         )
                     for p in pred.points:
@@ -93,3 +127,4 @@ class ExportPredictionsCsv(Step):
                             }
                         )
                 yield frame
+        meta_path(self.path).write_text(json.dumps(meta, indent=2), encoding="utf-8")

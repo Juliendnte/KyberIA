@@ -26,9 +26,13 @@ class YoloModel(VisionModel):
         conf: float = 0.25,
         iou: float = 0.7,
         classes: list[int] | None = None,
+        tracker: str | None = None,
     ) -> None:
+        """`tracker` (ex. `bytetrack.yaml`) active le suivi : chaque Detection reçoit un
+        `track_id` stable d'une frame à l'autre. Les frames doivent arriver dans l'ordre."""
         super().__init__(weights)
         self.base, self.imgsz, self.conf, self.iou, self.classes = base, imgsz, conf, iou, classes
+        self.tracker = tracker
 
     @cached_property
     def net(self):
@@ -67,28 +71,32 @@ class YoloModel(VisionModel):
         return Path(self.net.trainer.best)
 
     def predict(self, frames: Sequence[Frame]) -> list[Prediction]:
-        results = self.net.predict(
-            [f.image for f in frames],
-            imgsz=self.imgsz,
-            conf=self.conf,
-            iou=self.iou,
-            classes=self.classes,
-            verbose=False,
-        )
+        options = dict(imgsz=self.imgsz, conf=self.conf, iou=self.iou, classes=self.classes)
+        images = [f.image for f in frames]
+        if self.tracker:
+            # persist=True : le tracker garde son état entre deux batchs.
+            results = self.net.track(
+                images, persist=True, tracker=self.tracker, verbose=False, **options
+            )
+        else:
+            results = self.net.predict(images, verbose=False, **options)
         predictions = []
         for r in results:
             boxes = r.boxes
+            ids = boxes.id.int().cpu().tolist() if boxes.id is not None else [None] * len(boxes)
             dets = [
                 Detection(
                     xyxy=tuple(map(float, xyxy)),
                     score=float(score),
                     class_id=int(cls),
                     class_name=r.names.get(int(cls), ""),
+                    track_id=track_id,
                 )
-                for xyxy, score, cls in zip(
+                for xyxy, score, cls, track_id in zip(
                     boxes.xyxy.cpu().numpy(),
                     boxes.conf.cpu().numpy(),
                     boxes.cls.cpu().numpy(),
+                    ids,
                     strict=True,
                 )
             ]

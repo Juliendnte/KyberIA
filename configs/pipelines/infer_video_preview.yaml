@@ -1,0 +1,37 @@
+# Aperçu visuel de l'inférence sur un extrait : vidéo annotée pour vérifier les modèles.
+# Jamais sur un match entier (plusieurs Go, coûteux en job).
+#   uv run kyberia pipeline configs/pipelines/infer_video_preview.yaml -v video=data/raw/m1.mp4
+name: infer_video_preview
+
+vars:
+  video: data/raw/match.mp4
+  output_dir: outputs/preview
+  start: 0
+  max_frames: 600            # 20 s à 30 fps
+
+source:
+  name: video
+  params:
+    path: ${video}
+    start: ${start}
+    max_frames: ${max_frames}
+
+steps:
+  - name: infer
+    params:
+      key: players
+      model: {name: yolo, params: {base: yolo11m.pt, classes: [0], conf: 0.3, tracker: bytetrack.yaml}}
+  - name: infer
+    params:
+      key: ball
+      batch_size: 9
+      model: {name: tracknet, weights: "hf://dev/tracknet/best.pt"}
+  - name: infer
+    params:
+      key: gestures
+      model: {name: yolo, weights: "hf://dev/yolo/best_lionel.pt", params: {conf: 0.4}}
+  - name: export_predictions_csv
+    params: {path: "${output_dir}/predictions.csv"}
+  - name: draw_predictions
+  - name: write_video
+    params: {path: "${output_dir}/annotated.mp4"}

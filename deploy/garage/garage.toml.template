@@ -1,0 +1,18 @@
+# Généré au démarrage par entrypoint.sh (envsubst) : les secrets viennent de .env.
+metadata_dir = "/var/lib/garage/meta"
+data_dir     = "/var/lib/garage/data"
+db_engine    = "sqlite"
+# Un seul nœud : pas de réplication. Sauvegarder le volume à part.
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_secret    = "${GARAGE_RPC_SECRET}"
+
+[s3_api]
+# Doit être identique à S3_REGION côté clients.
+s3_region     = "${S3_REGION}"
+api_bind_addr = "[::]:3900"
+
+[admin]
+api_bind_addr = "[::]:3903"
+admin_token   = "${GARAGE_ADMIN_TOKEN}"

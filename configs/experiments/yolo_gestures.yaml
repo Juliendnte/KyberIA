@@ -1,0 +1,25 @@
+# Fine-tuning YOLO pour les 11 gestes de volley.
+#   uv run kyberia train configs/experiments/yolo_gestures.yaml
+# Données : uv run python scripts/convert_gesture_annotations.py (vidéos sources nécessaires).
+_base_: _base.yaml
+name: yolo_gestures
+
+model:
+  name: yolo
+  params:
+    # Small plutôt que nano : 11 classes visuellement proches (attaques 4 / 2-1 / 3-6).
+    base: yolo11s.pt
+    imgsz: 960          # joueurs petits sur une vue de derrière : 640 perd trop de détails
+
+data:
+  path: configs/datasets/gestures.yaml
+
+train:
+  epochs: 100
+  batch_size: 16
+  lr: 0.01
+  extra:
+    patience: 20
+    # Pas de symétrie gauche/droite : attack_4 (gauche) et attack_2-1 (droite)
+    # s'échangeraient, le label deviendrait faux.
+    fliplr: 0.0

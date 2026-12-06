@@ -1,7 +1,7 @@
 [project]
 name = "kyberia"
 version = "0.1.0"
-description = "Fine-tuning de modèles de vision (YOLO, TrackNet) et pipelines de prétraitement vidéo/image"
+description = "Analyse vidéo de matchs de volley : modèles de vision (YOLO, TrackNet), pipelines, stats par poste"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -9,7 +9,10 @@ dependencies = [
     "opencv-python-headless>=4.10",
     "pandas>=3.1.2",
     "pydantic>=2.9",
+    "python-dotenv>=1.0",
     "pyyaml>=6.0",
+    "scipy>=1.14",
+    "torch>=2.15.0",
     "typer>=0.15",
 ]
 
@@ -17,6 +20,8 @@ dependencies = [
 # Lourds : installés seulement par ceux qui entraînent / infèrent.
 torch = ["torch>=2.6", "torchvision>=0.21"]
 yolo = ["ultralytics>=8.3"]
+hub = ["huggingface_hub>=0.35"]   # poids sur le Hub + HF Jobs
+storage = ["boto3>=1.35"]         # Garage (API S3)
 
 [project.scripts]
 kyberia = "kyberia.cli:app"

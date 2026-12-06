@@ -36,4 +36,7 @@ class VisionModel(ABC):
 
 
 def build_model(cfg: ModelConfig) -> VisionModel:
-    return MODELS.build(cfg.name, weights=cfg.weights, **cfg.params)
+    """Instancie le modèle. `weights: hf://...` est d'abord téléchargé (voir hub/weights.py)."""
+    from kyberia.hub.weights import resolve_weights
+
+    return MODELS.build(cfg.name, weights=resolve_weights(cfg.weights), **cfg.params)

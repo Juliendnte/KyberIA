@@ -1,0 +1,84 @@
+# Analyse d'un match : prédictions -> échanges -> contacts -> actions -> stats par poste.
+# Valeurs reprises de l'ancien config/settings.py sauf mention contraire.
+# Les durées sont en secondes (indépendantes du fps), les distances en pixels de la vidéo
+# d'origine : à revoir si la résolution change beaucoup (protocole : 720p minimum).
+name: default
+
+# Clés des modèles dans predictions.csv (= `key` des étapes `infer` du pipeline d'inférence).
+inputs:
+  ball: ball
+  players: players
+  gestures: gestures
+
+steps:
+  # Pieds des joueurs -> mètres -> côté + zone 1-6. Sans calibration : zones vides.
+  - name: court_projection
+
+  - name: game_state
+    params:
+      # 2 s de ballon introuvable : bien plus long qu'une occlusion pendant un échange
+      # (joueur devant le ballon), plus court qu'un temps mort.
+      absence_s: 2.0
+      # Ballon immobile 2 s = tenu par le serveur ou au sol après le point.
+      static_s: 2.0
+      # En dessous de 30 px entre deux frames, on considère le ballon immobile (bruit de détection).
+      static_move_px: 30
+      low_score_s: 2.0
+      # Même seuil que la détection TrackNet : en dessous, la position n'est pas fiable.
+      min_score: 0.5
+      # un vrai échange dépasse toujours 3 s. Nouveau par rapport à l'ancien code.
+      min_rally_s: 3.0
+
+  - name: trajectory
+    params:
+      # 11 frames ≈ 350 ms à 30 fps : lisse le bruit sans écraser les frappes.
+      # Impair obligatoire. Monter à 15-17 si la trajectoire reste bruitée.
+      savgol_window: 11
+      # Ordre 2 = parabole : la forme naturelle d'un ballon en vol.
+      savgol_poly: 2
+      # ~10 % de la largeur en 1080p : au-delà, c'est une fausse détection, pas un ballon.
+      max_jump_px: 200
+      # Angle mesuré entre p[t-4], p[t], p[t+4] plutôt qu'entre 3 frames voisines :
+      # beaucoup plus robuste au bruit de position.
+      angle_lookback: 4
+      # 45° = trop de faux contacts, 90° = rate les touches légères (passes).
+      angle_threshold_deg: 60
+      # "raw" : sur positions brutes. Le lissage d'ordre 2 « absorbait » les changements de
+      # direction au milieu des longs segments (bug constaté par l'ancienne équipe).
+      angle_source: raw
+
+  - name: contacts_from_trajectory
+    params:
+      # Un contact bruité peut dépasser le seuil, retomber 1-2 frames, puis repasser :
+      # on fusionne pour ne pas le compter deux fois.
+      merge_gap_frames: 3
+      # Deux touches consécutives sont physiquement espacées d'au moins ~0,25 s.
+      min_gap_s: 0.25
+
+  - name: assign_actions
+    params:
+      # Le ballon au contact est dans ou tout près de la boîte du joueur ; 80 px de marge
+      # pour les bras tendus (bloc, attaque) qui dépassent de la boîte.
+      max_player_dist_px: 80
+      # La date du contact (pic d'angle) est précise à une ou deux frames près.
+      player_window_frames: 2
+      # Le geste est souvent détecté quelques frames avant / après la touche.
+      gesture_window_s: 0.3
+      min_gesture_iou: 0.3
+      # Classes du modèle de gestes -> vocabulaire du projet (configs/datasets/gestures.yaml).
+      # best_lionel.pt a 13 classes nommées autrement (ex. player.serve) : compléter
+      # avec `uv run python -c "from ultralytics import YOLO; print(YOLO('<poids>').names)"`.
+      gesture_labels:
+        player.serve: serve
+
+  - name: complexes
+    params:
+      # K4 / K5 ne se déduisent pas de l'ordre des possessions : on les lit dans le geste.
+      gesture_complexes:
+        defense_assist: K4
+        defense_freeball: K5
+
+  - name: stats
+    params:
+      # Besoin client : stats de l'équipe filmée uniquement, pas de l'adversaire.
+      filmed_team_only: true

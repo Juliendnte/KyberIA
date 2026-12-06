@@ -10,7 +10,10 @@ Chaque domaine vit dans son dossier, ce qui limite les conflits :
 | YOLO | `src/kyberia/models/yolo/`, `configs/experiments/yolo_*.yaml` |
 | TrackNet | `src/kyberia/models/tracknet/`, `configs/experiments/tracknet_*.yaml` |
 | Inférence / sorties | `src/kyberia/inference/` |
-| Socle commun | `src/kyberia/core/`, `pipelines/base.py`, `models/base.py`, `training/` |
+| Analyse de match | `src/kyberia/analysis/`, `configs/analysis/` |
+| Évaluation | `src/kyberia/evaluation/` |
+| Hugging Face / Garage | `src/kyberia/hub/`, `src/kyberia/storage.py`, `deploy/`, `configs/hub.yaml` |
+| Socle commun | `src/kyberia/core/`, `pipelines/base.py`, `models/base.py`, `analysis/base.py`, `analysis/match.py`, `training/` |
 
 Le **socle commun** est le contrat entre tout le monde : toute modification de `core/types.py`,
 des classes de base ou des schémas de config passe par une PR relue par au moins une autre
@@ -35,8 +38,13 @@ personne. (Optionnel : un fichier `.github/CODEOWNERS` pour l'imposer.)
 ## Données et poids
 
 - **Jamais dans git** (`.gitignore` et pre-commit bloquent les gros fichiers).
-- Recommandé : [DVC](https://dvc.org) avec un remote partagé (S3, GDrive, NAS) pour versionner
-  `data/` et les poids de référence, ou un dossier partagé avec une convention de nommage claire.
+- Données (vidéos, annotations, résultats) : Garage, voir [docs/storage.md](docs/storage.md).
+  **Jamais sur Hugging Face.**
+- Poids : Hugging Face, voir [docs/huggingface.md](docs/huggingface.md). Dans les configs,
+  toujours `hf://<alias>/...` ; en production, toujours figé par tag (`@v1.0`).
+- Secrets : `.env` (modèle : `.env.example`), jamais commité.
+- Jobs GPU : les crédits sont partagés. Tester sur un extrait avant un match entier,
+  et toujours garder un `--timeout`.
 
 ## Notebooks
 

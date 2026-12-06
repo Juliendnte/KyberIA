@@ -1,0 +1,19 @@
+# Gestes de volley, format Ultralytics. Ordre = class_id des annotations de l'ancienne
+# équipe (annotations_gestes_*.csv) : NE PAS RÉORDONNER, sinon les labels sont faux.
+# Généré par scripts/convert_gesture_annotations.py dans data/processed/gestures.
+path: ../../data/processed/gestures
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: serve             # K0
+  1: block
+  2: reception         # K1
+  3: set
+  4: attack_4
+  5: attack_2-1
+  6: attack_3-6
+  7: defense           # K2 / K3
+  8: defense_assist    # K4
+  9: defense_dive      # K*
+  10: defense_freeball # K5

@@ -3,7 +3,13 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from kyberia.core.config import ExperimentConfig, PipelineConfig, load_config
+from kyberia.core.config import (
+    AnalysisConfig,
+    ExperimentConfig,
+    MatchConfig,
+    PipelineConfig,
+    load_config,
+)
 
 CONFIGS = Path(__file__).parents[1] / "configs"
 
@@ -35,3 +41,31 @@ def test_shipped_experiment_configs_are_valid(path):
 @pytest.mark.parametrize("path", sorted((CONFIGS / "pipelines").glob("*.yaml")))
 def test_shipped_pipeline_configs_are_valid(path):
     load_config(path, PipelineConfig)
+
+
+@pytest.mark.parametrize("path", sorted((CONFIGS / "analysis").glob("*.yaml")))
+def test_shipped_analysis_configs_are_valid(path):
+    from kyberia.analysis import AnalysisPipeline
+
+    AnalysisPipeline.from_config(load_config(path, AnalysisConfig))  # vérifie aussi l'ordre
+
+
+@pytest.mark.parametrize("path", sorted((CONFIGS / "matches").glob("*.yaml")))
+def test_shipped_match_configs_are_valid(path):
+    from kyberia.analysis.court import CourtCalibrations
+
+    CourtCalibrations.from_config(load_config(path, MatchConfig).court)
+
+
+def test_variables(tmp_path):
+    (tmp_path / "p.yaml").write_text(
+        "vars: {video: a.mp4, n: 5}\nname: p\n"
+        "source: {name: video, params: {path: '${video}', max_frames: '${n}'}}\n"
+        "steps: [{name: save, params: {output_dir: 'out/${video}'}}]\n"
+    )
+    cfg = load_config(tmp_path / "p.yaml", PipelineConfig, variables={"video": "b.mp4"})
+    assert cfg.source.params == {"path": "b.mp4", "max_frames": 5}  # type conservé
+    assert cfg.steps[0].params["output_dir"] == "out/b.mp4"
+    (tmp_path / "bad.yaml").write_text("name: p\nsource: {name: '${nope}'}\n")
+    with pytest.raises(KeyError, match="nope"):
+        load_config(tmp_path / "bad.yaml", PipelineConfig)

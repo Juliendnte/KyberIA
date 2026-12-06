@@ -1,0 +1,30 @@
+# Services auto-hébergés du projet. Pour l'instant : Garage (vidéos, annotations, résultats).
+#   docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
+# L'ancienne stack (Redis, MongoDB, Celery, API, Streamlit) n'est pas reprise : l'analyse
+# tourne en lot (`kyberia match`, en local ou en HF Job), sans serveur permanent.
+services:
+  garage:
+    build: ./garage
+    container_name: kyberia_garage
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      S3_REGION: ${S3_REGION:-garage}
+      GARAGE_CAPACITY: ${GARAGE_CAPACITY:-100G}
+    ports:
+      - "3900:3900"              # API S3
+      - "127.0.0.1:3903:3903"    # API d'admin : jamais exposée hors de la machine
+    volumes:
+      - garage_data:/var/lib/garage
+    healthcheck:
+      test: ["CMD", "test", "-f", "/var/lib/garage/meta/.kyberia-initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  garage_data:

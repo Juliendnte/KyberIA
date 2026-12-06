@@ -1,11 +1,15 @@
 # Prétraitement : vidéo brute -> frames nettes et non redondantes, prêtes à annoter.
-# uv run kyberia pipeline configs/pipelines/extract_frames.yaml -s source.params.path=data/raw/match1.mp4
+# uv run kyberia pipeline configs/pipelines/extract_frames.yaml -v video=data/raw/match1.mp4
 name: extract_frames
+
+vars:
+  video: data/raw/match.mp4
+  output_dir: data/interim/frames
 
 source:
   name: video
   params:
-    path: data/raw/match.mp4
+    path: ${video}
     stride: 5
 
 steps:
@@ -16,4 +20,4 @@ steps:
   - name: resize
     params: {width: 1280, height: 720}
   - name: save_frames
-    params: {output_dir: data/interim/frames}
+    params: {output_dir: "${output_dir}"}

@@ -1,0 +1,26 @@
+# Description d'un match (modèle). Les vraies vivent AVEC les données, hors git :
+#   data/matches/<nom>/match.yaml  ou  s3://kyberia-matches/<nom>/match.yaml
+#
+#   uv run kyberia match data/matches/<nom>/match.yaml
+#   uv run kyberia job run -- match s3://kyberia-matches/<nom>/match.yaml   (sur GPU HF)
+name: exemple_club_2026-11-21
+
+# Chemin local ou s3://. Protocole de tournage : caméra fixe derrière l'équipe filmée,
+# trépied ≥ 1,50 m, ≥ 720p, ≥ 30 fps. Couper la vidéo quand la caméra change de côté.
+video: s3://kyberia-raw/exemple_club_2026-11-21.mp4
+output: s3://kyberia-outputs/exemple_club_2026-11-21
+
+# fps: 30            # seulement si la vidéo annonce un fps faux
+
+# Calibration du terrain : coordonnées PIXEL de repères visibles, au moins 4.
+# Une entrée par position de caméra (`from_frame` = première frame concernée).
+# Repères : near_left, near_right, center_near, attack_near_left, attack_near_right,
+#           net_left, net_right, attack_far_left, attack_far_right, far_left, far_right, center_far
+# (near = ligne de fond côté caméra ; left = gauche de l'image ; voir analysis/court.py)
+court:
+  - from_frame: 0
+    points:
+      near_left: [212, 1010]
+      near_right: [1705, 1012]
+      net_left: [612, 455]
+      net_right: [1310, 457]

@@ -49,3 +49,4 @@ class Registry[T]:
 MODELS: Registry = Registry("model")
 SOURCES: Registry = Registry("source")
 STEPS: Registry = Registry("step")
+ANALYZERS: Registry = Registry("analyzer")  # étapes d'analyse de match (sur tableaux)

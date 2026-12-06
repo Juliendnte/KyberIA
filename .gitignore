@@ -25,3 +25,7 @@ outputs/
 
 # Notebooks : pas de checkpoints
 .ipynb_checkpoints/
+
+# Secrets (voir .env.example)
+.env
+!.env.example

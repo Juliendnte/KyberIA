@@ -1,27 +1,60 @@
-# Inférence : joueurs (YOLO) + balle (TrackNet) -> CSV + vidéo annotée.
+# Inférence sur un match : joueurs (YOLO + suivi), ballon (TrackNet), gestes (YOLO)
+# -> predictions.csv + predictions.meta.json, entrée de l'analyse.
+#
+#   uv run kyberia pipeline configs/pipelines/infer_video.yaml -v video=data/raw/m1.mp4 -v output_dir=outputs/m1
+#   (`kyberia match` remplit ces variables tout seul)
 name: infer_video
+
+vars:
+  video: data/raw/match.mp4
+  output_dir: outputs/match
 
 source:
   name: video
   params:
-    path: data/raw/match.mp4
+    path: ${video}
 
 steps:
   - name: infer
     params:
       key: players
+      batch_size: 16
       model:
         name: yolo
-        weights: runs/yolo_players/latest/yolo/weights/best.pt
+        params:
+          # Modèle COCO pré-entraîné, classe 0 = personne : pas besoin de fine-tuning
+          # pour trouver des silhouettes. Medium : les joueurs du fond sont petits.
+          base: yolo11m.pt
+          classes: [0]
+          conf: 0.3
+          # Suivi : un même joueur garde son track_id, indispensable pour les possessions.
+          tracker: bytetrack.yaml
+
   - name: infer
     params:
       key: ball
-      batch_size: 9
+      batch_size: 9          # multiple de seq_len : fenêtres de 3 frames alignées
       model:
         name: tracknet
-        weights: runs/tracknet_ball/latest/weights/best.pt
+        # À publier après conversion des poids Keras de l'ancienne équipe
+        # (tracknet_weights.h5) ou après réentraînement.
+        weights: hf://dev/tracknet/best.pt
+        params:
+          seq_len: 3
+          input_size: [288, 512]
+          threshold: 0.5
+
+  - name: infer
+    params:
+      key: gestures
+      batch_size: 16
+      model:
+        name: yolo
+        # Poids de l'ancienne équipe, déjà sur le Hub.
+        weights: hf://dev/yolo/best_lionel.pt
+        params:
+          # 0.4 : seuil retenu par l'ancienne équipe pour les gestes (moins de faux positifs).
+          conf: 0.4
+
   - name: export_predictions_csv
-    params: {path: outputs/match_predictions.csv}
-  - name: draw_predictions
-  - name: write_video
-    params: {path: outputs/match_annotated.mp4}
+    params: {path: "${output_dir}/predictions.csv"}

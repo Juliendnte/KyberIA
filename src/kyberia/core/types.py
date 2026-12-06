@@ -18,6 +18,7 @@ class Detection:
     score: float
     class_id: int
     class_name: str = ""
+    track_id: int | None = None  # identifiant de suivi (même objet d'une frame à l'autre)
 
 
 @dataclass
