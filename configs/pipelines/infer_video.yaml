@@ -1,0 +1,27 @@
+# Inférence : joueurs (YOLO) + balle (TrackNet) -> CSV + vidéo annotée.
+name: infer_video
+
+source:
+  name: video
+  params:
+    path: data/raw/match.mp4
+
+steps:
+  - name: infer
+    params:
+      key: players
+      model:
+        name: yolo
+        weights: runs/yolo_players/latest/yolo/weights/best.pt
+  - name: infer
+    params:
+      key: ball
+      batch_size: 9
+      model:
+        name: tracknet
+        weights: runs/tracknet_ball/latest/weights/best.pt
+  - name: export_predictions_csv
+    params: {path: outputs/match_predictions.csv}
+  - name: draw_predictions
+  - name: write_video
+    params: {path: outputs/match_annotated.mp4}

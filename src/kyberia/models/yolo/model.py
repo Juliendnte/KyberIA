@@ -1,0 +1,96 @@
+"""Wrapper Ultralytics YOLO (détection, segmentation, pose).
+
+Le dataset suit le format Ultralytics : `data.path` pointe vers un dataset.yaml
+(voir configs/datasets/players.yaml).
+"""
+
+from collections.abc import Sequence
+from functools import cached_property
+from pathlib import Path
+
+import yaml
+
+from kyberia.core.config import DataConfig, TrainConfig
+from kyberia.core.registry import MODELS
+from kyberia.core.types import Detection, Frame, Prediction
+from kyberia.models.base import VisionModel
+
+
+@MODELS.register("yolo")
+class YoloModel(VisionModel):
+    def __init__(
+        self,
+        weights: str | None = None,
+        base: str = "yolo11n.pt",
+        imgsz: int = 640,
+        conf: float = 0.25,
+        iou: float = 0.7,
+        classes: list[int] | None = None,
+    ) -> None:
+        super().__init__(weights)
+        self.base, self.imgsz, self.conf, self.iou, self.classes = base, imgsz, conf, iou, classes
+
+    @cached_property
+    def net(self):
+        try:
+            from ultralytics import YOLO
+        except ImportError as e:
+            raise ImportError("ultralytics manquant : `uv sync --extra yolo`") from e
+        return YOLO(self.weights or self.base)
+
+    @staticmethod
+    def _resolve_dataset_yaml(dataset_yaml: str, run_dir: Path) -> str:
+        """Rend `path` absolu (relatif au yaml) et copie le yaml résolu dans le run."""
+        src = Path(dataset_yaml).resolve()
+        spec = yaml.safe_load(src.read_text(encoding="utf-8"))
+        root = Path(spec.get("path", "."))
+        spec["path"] = str(root if root.is_absolute() else (src.parent / root).resolve())
+        out = run_dir / "dataset.yaml"
+        out.write_text(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        return str(out)
+
+    def train(self, data: DataConfig, train: TrainConfig, run_dir: Path) -> Path:
+        self.net.train(
+            data=self._resolve_dataset_yaml(data.path, run_dir),
+            epochs=train.epochs,
+            batch=train.batch_size,
+            lr0=train.lr,
+            imgsz=self.imgsz,
+            device=None if train.device == "auto" else train.device,
+            seed=train.seed,
+            workers=train.num_workers,
+            project=str(run_dir.resolve()),
+            name="yolo",
+            exist_ok=True,
+            **train.extra,  # ex. augmentations : mosaic, hsv_h, fliplr, freeze...
+        )
+        return Path(self.net.trainer.best)
+
+    def predict(self, frames: Sequence[Frame]) -> list[Prediction]:
+        results = self.net.predict(
+            [f.image for f in frames],
+            imgsz=self.imgsz,
+            conf=self.conf,
+            iou=self.iou,
+            classes=self.classes,
+            verbose=False,
+        )
+        predictions = []
+        for r in results:
+            boxes = r.boxes
+            dets = [
+                Detection(
+                    xyxy=tuple(map(float, xyxy)),
+                    score=float(score),
+                    class_id=int(cls),
+                    class_name=r.names.get(int(cls), ""),
+                )
+                for xyxy, score, cls in zip(
+                    boxes.xyxy.cpu().numpy(),
+                    boxes.conf.cpu().numpy(),
+                    boxes.cls.cpu().numpy(),
+                    strict=True,
+                )
+            ]
+            predictions.append(Prediction(detections=dets))
+        return predictions

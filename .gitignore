@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# IDE (chacun garde sa config locale)
+.idea/
+.vscode/
+
+# Données : jamais dans git (utiliser DVC / stockage partagé)
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# Sorties d'entraînement et d'inférence
+runs/
+outputs/
+*.pt
+*.pth
+*.onnx
+*.engine
+
+# Notebooks : pas de checkpoints
+.ipynb_checkpoints/
