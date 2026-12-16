@@ -1,14 +1,14 @@
 # État du projet
 
-> Dernière mise à jour : **6 décembre 2026**. À tenir à jour à chaque étape importante
+> Dernière mise à jour : **16 décembre 2026**. À tenir à jour à chaque étape importante
 > (c'est aussi la base de la documentation de passation pour la prochaine équipe).
 
 ## En une phrase
 
 L'architecture est complète et testée de bout en bout sur des données synthétiques. La
 détection des joueurs avec suivi et le stockage Garage marchent pour de vrai. Il n'y a pas
-encore eu d'analyse d'un vrai match : il manque les **vidéos** (Lionel) et des **poids
-TrackNet** en PyTorch.
+encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont reçues**
+(2026-12-16, ~200 Go en local), il manque surtout des **poids TrackNet** en PyTorch.
 
 ## Dépôt
 
@@ -39,14 +39,15 @@ TrackNet** en PyTorch.
 - **Modèle de gestes dans le pipeline** : poids téléchargeables, jamais passés sur une vraie
   vidéo de volley.
 - **Publication sur le Hub** (`hub push-run`, `push-file`) et **jobs GPU** (`job run`).
-- **Conversion des annotations de gestes** (`scripts/convert_gesture_annotations.py`) : pas de vidéo.
+- **Conversion des annotations de gestes** (`scripts/convert_gesture_annotations.py`) : vidéos
+  reçues, conversion pas encore lancée.
 - Entraînements (`kyberia train`) : pas de données.
 
 ## Bloquants
 
 | # | Bloquant | Conséquence | Qui |
 |---|---|---|---|
-| 1 | Vidéos des 5 matchs JO 2024 pas reçues | annotations de gestes (33 785 boîtes) inutilisables, rien à évaluer | Lionel |
+| ~~1~~ | ~~Vidéos des 5 matchs JO 2024 pas reçues~~ : **reçues le 2026-12-16** (~200 Go, en local chez un membre en attendant l'espace S3 de l'école) | | |
 | 2 | Poids TrackNet en Keras (`.h5`), notre réseau est en PyTorch | pas de ballon → pas de contacts → pas de stats | équipe : convertir ou réentraîner |
 | 3 | Garage seulement en local | les jobs GPU HF ne peuvent pas lire les vidéos | équipe : choisir un hébergement (`storage.md`) |
 | 4 | Autorisation FFVB pas écrite | entraînement et stockage juridiquement fragiles | Lionel / FFVB |
@@ -85,6 +86,17 @@ TrackNet** en PyTorch.
   dev** (pas encore disponible ; ~200 Go de matchs en local en attendant).
 - 2026-12-16 : une vidéo envoyée est supprimée à la fin de l'inférence **même si elle plante**
   (l'utilisateur renvoie alors la vidéo).
+- 2026-12-16 : le geste `freeball` (id 11, ~560 boîtes) est écarté à la conversion
+  (`ignored_labels` dans `configs/datasets/gestures.yaml`) : rare, pas prioritaire.
+  `defense_freeball` (K5) est gardé.
+- 2026-12-16 : la **référence d'évaluation** (vérité terrain) des actions et des stats, ce
+  sont les fichiers **DataVolley** (`.dvw`) de la FFVB des 6 matchs JO 2024 (dans
+  `../KYBERIA/data/data_raw/match_data/`). Ils sont calés sur nos vidéos : `[3VIDEO]` pointe
+  vers le même fichier, et chaque action porte son instant vidéo en secondes (13e champ).
+  Vérifié sur FRA-GER : 1er service à 415-417 s, 1re boîte annotée à la frame 12539 (418 s).
+  Notre granularité sera plus fine que la leur (la frame plutôt que la seconde) : on compare
+  donc nos résultats à DataVolley **à sa résolution** (tolérance d'au moins une seconde). La
+  précision supplémentaire se valide sur nos propres annotations, au niveau de la frame.
 
 ## Points d'attention
 
@@ -100,7 +112,11 @@ TrackNet** en PyTorch.
 1. Relire `dev`, puis le merger dans `main`.
 2. Convertir les poids TrackNet `.h5` → PyTorch (vérifier l'ordre Conv / BN / ReLU et le
    format d'entrée), puis les publier en `hf://dev/tracknet/best.pt`.
-3. Obtenir les vidéos, régénérer le dataset de gestes, constituer un **jeu de test par match**.
-4. Évaluer la chaîne actuelle (ballon, contacts, gestes) : c'est la baseline à battre.
-5. Héberger Garage et faire tourner un premier `kyberia job run` sur un extrait.
-6. Les deux veilles (ballon, gestes) → choix des modèles.
+3. Vidéos reçues : régénérer le dataset de gestes (annotations vérifiées le 2026-12-16 :
+   noms, frames, classes ; 46 272 boîtes sur 5 matchs JO + 3 matchs de club), constituer un
+   **jeu de test par match**.
+4. Lire les fichiers DataVolley (reprendre la logique de `../KYBERIA/.../extracted.py`) pour
+   évaluer actions, complexes et stats par poste contre la référence FFVB.
+5. Évaluer la chaîne actuelle (ballon, contacts, gestes) : c'est la baseline à battre.
+6. Héberger Garage et faire tourner un premier `kyberia job run` sur un extrait.
+7. Les deux veilles (ballon, gestes) → choix des modèles.

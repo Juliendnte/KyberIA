@@ -17,3 +17,7 @@ names:
   8: defense_assist    # K4
   9: defense_dive      # K*
   10: defense_freeball # K5
+# Labels présents dans les CSV mais écartés à la conversion (scripts/convert_gesture_annotations.py).
+# freeball (id 11) : geste rare (~560 boîtes sur 44 000), on ne veut pas s'y attarder
+# (décision du 2026-12-16). Ne pas le confondre avec defense_freeball (K5), qu'on garde.
+ignored_labels: [freeball]
