@@ -146,11 +146,15 @@ deploy/docker-compose.yml   + services api, postgres, front, reverse proxy HTTPS
 L'API est un module du paquet `kyberia`, derrière un extra optionnel (principe 5 de
 `ARCHITECTURE.md`). Elle ne charge jamais torch : l'inférence se fait seulement dans le worker.
 
-À ajouter côté `kyberia` :
-- `storage.delete(uri)`, et la suppression de la vidéo source après l'inférence dans
-  `run_match` en prod ;
-- la lecture du `match.yaml` depuis une URL HTTP et l'envoi des sorties à l'API ;
-- le passage des coordonnées normalisées et des secondes aux pixels et aux frames.
+Côté `kyberia` :
+- fait : `storage.delete(uri)` ; `delete_video_after_inference: true` dans le `match.yaml`
+  supprime la vidéo `s3://` à la fin de l'inférence, même si elle plante. C'est l'API qui
+  pose ce champ, jamais une valeur par défaut, pour qu'un match de dev ne supprime pas une
+  vidéo de l'espace partagé ;
+- fait : calibration `normalized: true` + `from_seconds`, convertie en pixels et en frames
+  avec la taille et les fps lus dans `predictions.meta.json` ;
+- à faire avec l'API (étape 3, quand le contrat des routes sera fixé) : lire le `match.yaml`
+  depuis une URL HTTP et envoyer les sorties à l'API.
 
 ## Risques
 
@@ -177,8 +181,8 @@ L'API est un module du paquet `kyberia`, derrière un extra optionnel (principe 
 
 ## Ordre de construction proposé
 
-1. Côté `kyberia` : `storage.delete`, suppression de la vidéo après l'inférence, entrées et
-   sorties HTTP, conversion de la calibration normalisée. Testé en CLI.
+1. Côté `kyberia` : `storage.delete`, suppression de la vidéo après l'inférence, conversion
+   de la calibration normalisée (fait). Les entrées et sorties HTTP passent à l'étape 3.
 2. Garage sur la VM en HTTPS, bucket `kyberia-uploads` avec expiration, test d'un envoi
    multipart avec URL signées.
 3. API + base : match, URL d'envoi, calibration, file d'attente, réception des résultats.

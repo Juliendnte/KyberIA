@@ -194,3 +194,37 @@ def test_load_match_from_export(tmp_path):
     assert m.ball["visible"].tolist() == [0, 1, 0]
     assert m.players.iloc[0][["track_id", "foot_x", "foot_y"]].tolist() == [3, 5, 30]
     assert m.gestures.empty
+
+
+def test_calibration_normalized_from_seconds():
+    """Calibration de l'app web : fractions de l'image + instant en secondes."""
+    from kyberia.core.config import CourtCalibrationConfig
+
+    pixels = {"near_left": (100, 1000), "near_right": (1800, 1000), "net_left": (500, 400),
+              "net_right": (1400, 400)}  # fmt: skip
+    norm = {k: (x / 1920, y / 1080) for k, (x, y) in pixels.items()}
+    web = CourtCalibrationConfig(points=norm, normalized=True, from_seconds=2.0)
+    start, pts = web.to_pixels(1920, 1080, fps=30)
+    assert start == 60
+    assert all(np.allclose(pts[k], pixels[k]) for k in pixels)
+
+    by_hand = CourtCalibrations.from_config([CourtCalibrationConfig(points=pixels)])
+    from_web = CourtCalibrations.from_config([web], size=(1920, 1080), fps=30)
+    assert from_web.items[0].from_frame == 60 and by_hand.items[0].from_frame == 0
+    assert np.allclose(from_web.items[0].homography, by_hand.items[0].homography)
+
+    with pytest.raises(ValueError, match="taille et fps"):
+        CourtCalibrations.from_config([web])
+
+
+def test_calibration_config_validation():
+    from pydantic import ValidationError
+
+    from kyberia.core.config import CourtCalibrationConfig
+
+    pts = {"near_left": (0.1, 0.9), "near_right": (0.9, 0.9), "net_left": (0.3, 0.4),
+           "net_right": (0.7, 0.4)}  # fmt: skip
+    with pytest.raises(ValidationError, match="pas les deux"):
+        CourtCalibrationConfig(points=pts, from_frame=1, from_seconds=1.0)
+    with pytest.raises(ValidationError, match="hors de"):
+        CourtCalibrationConfig(points=pts | {"far_left": (1.5, 0.1)}, normalized=True)

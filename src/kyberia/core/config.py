@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # ---------------------------------------------------------------- schémas
 
@@ -97,14 +97,44 @@ CourtLandmark = Literal[
 
 
 class CourtCalibrationConfig(_Strict):
-    """Repères du terrain cliqués dans l'image, valables à partir de `from_frame`.
+    """Repères du terrain cliqués dans l'image, valables à partir d'un instant de la vidéo.
 
     Au moins 4 repères (tous ne sont pas visibles selon le cadrage). Une nouvelle
     entrée à chaque déplacement de caméra (changement de côté entre les sets).
+
+    Deux façons de les donner :
+    - `points` en pixels et `from_frame` : saisie à la main dans `match.yaml` ;
+    - `normalized: true`, points en fraction (0-1) de la largeur et de la hauteur, et
+      `from_seconds` : ce que produit l'app web, qui calibre dans le navigateur sans
+      connaître la résolution ni les fps exacts du fichier (voir docs/web.md).
+    Sans `from_frame` ni `from_seconds`, la calibration vaut dès le début.
     """
 
-    from_frame: int = 0
+    from_frame: int | None = Field(default=None, ge=0)
+    from_seconds: float | None = Field(default=None, ge=0)
+    normalized: bool = False
     points: dict[CourtLandmark, tuple[float, float]]
+
+    @model_validator(mode="after")
+    def _check(self) -> "CourtCalibrationConfig":
+        if self.from_frame is not None and self.from_seconds is not None:
+            raise ValueError("donner `from_frame` OU `from_seconds`, pas les deux")
+        if self.normalized:
+            outside = [k for k, xy in self.points.items() if not all(0 <= v <= 1 for v in xy)]
+            if outside:
+                raise ValueError(f"points normalisés hors de [0, 1] : {outside}")
+        return self
+
+    def to_pixels(
+        self, width: int, height: int, fps: float
+    ) -> tuple[int, dict[str, tuple[float, float]]]:
+        """(première frame, points en pixels) pour une vidéo de cette taille et de ces fps."""
+        start = self.from_frame
+        if start is None:
+            start = round(self.from_seconds * fps) if self.from_seconds is not None else 0
+        if not self.normalized:
+            return start, dict(self.points)
+        return start, {k: (x * width, y * height) for k, (x, y) in self.points.items()}
 
 
 class MatchConfig(_Strict):
@@ -119,6 +149,10 @@ class MatchConfig(_Strict):
     inference: str = "configs/pipelines/infer_video.yaml"
     analysis: str = "configs/analysis/default.yaml"
     fps: float | None = None  # forcer le fps si la vidéo l'annonce mal
+    # Supprimer la vidéo `s3://` dès la fin de l'inférence, même en cas d'échec : posé par
+    # l'app web pour les vidéos envoyées par les utilisateurs (RGPD, docs/web.md). Jamais
+    # par défaut : un match de dev supprimerait une vidéo de l'espace partagé.
+    delete_video_after_inference: bool = False
     court: list[CourtCalibrationConfig] = Field(default_factory=list)
 
 

@@ -90,8 +90,24 @@ class CourtCalibrations:
     items: list[CourtCalibration] = field(default_factory=list)
 
     @classmethod
-    def from_config(cls, configs: list[CourtCalibrationConfig]) -> "CourtCalibrations":
-        items = [CourtCalibration.from_landmarks(c.points, c.from_frame) for c in configs]
+    def from_config(
+        cls,
+        configs: list[CourtCalibrationConfig],
+        size: tuple[int, int] | None = None,
+        fps: float | None = None,
+    ) -> "CourtCalibrations":
+        """`size` (largeur, hauteur) et `fps` : requis pour les points normalisés et
+        `from_seconds` (calibrations venues de l'app web)."""
+        items = []
+        for c in configs:
+            needs_video = c.normalized or c.from_seconds is not None
+            if needs_video and (size is None or not fps):
+                raise ValueError(
+                    "calibration normalisée ou en secondes : taille et fps de la vidéo requis"
+                )
+            width, height = size or (0, 0)
+            start, points = c.to_pixels(width, height, fps or 0.0)
+            items.append(CourtCalibration.from_landmarks(points, start))
         return cls(sorted(items, key=lambda c: c.from_frame))
 
     def __bool__(self) -> bool:

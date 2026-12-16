@@ -133,6 +133,17 @@ def push(local: str | Path, uri: str) -> None:
         s3_client().upload_file(str(f), bucket, key)
 
 
+def delete(uri: str) -> None:
+    """Supprime un objet `s3://bucket/cle`. Refuse les chemins locaux : pas à nous."""
+    if not is_remote(uri):
+        raise ValueError(f"delete ne supprime que des objets s3:// : {uri}")
+    bucket, key = split_uri(uri)
+    if not key:
+        raise ValueError(f"URI sans clé, refus de toucher au bucket entier : {uri}")
+    log.info("Suppression de %s", uri)
+    s3_client().delete_object(Bucket=bucket, Key=key)
+
+
 def list_keys(uri: str) -> list[str]:
     bucket, prefix = split_uri(uri)
     paginator = s3_client().get_paginator("list_objects_v2")

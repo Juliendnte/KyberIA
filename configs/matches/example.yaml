@@ -24,3 +24,14 @@ court:
       near_right: [1705, 1012]
       net_left: [612, 455]
       net_right: [1310, 457]
+
+# Format produit par l'app web (docs/web.md) : points en fraction (0-1) de l'image et instant
+# en secondes, convertis en pixels et en frame d'après la vidéo réellement analysée.
+#   - from_seconds: 1834.5
+#     normalized: true
+#     points:
+#       near_left: [0.11, 0.935]
+#       ...
+
+# App web seulement : supprimer la vidéo s3:// à la fin de l'inférence (RGPD).
+# delete_video_after_inference: true

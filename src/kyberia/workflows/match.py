@@ -16,7 +16,7 @@ from pathlib import Path
 from kyberia import storage
 from kyberia.analysis.base import AnalysisPipeline
 from kyberia.analysis.court import CourtCalibrations
-from kyberia.analysis.match import MatchData, load_match
+from kyberia.analysis.match import MatchData, VideoInfo, load_match
 from kyberia.analysis.stats import Stats
 from kyberia.components import load_components
 from kyberia.core.config import AnalysisConfig, MatchConfig, PipelineConfig, load_config
@@ -33,6 +33,26 @@ def local_output_dir(cfg: MatchConfig) -> Path:
     return Path(cfg.output)
 
 
+def run_inference(cfg: MatchConfig, out: Path) -> None:
+    """Vidéo -> predictions.csv. En prod, la copie locale n'existe que pendant ce bloc
+    (storage.local_copy) et, si le match le demande, la vidéo source est supprimée à la fin,
+    même si l'inférence plante."""
+    try:
+        with storage.local_copy(cfg.video) as video:
+            pipe_cfg = load_config(
+                cfg.inference,
+                PipelineConfig,
+                variables={"video": str(video), "output_dir": str(out)},
+            )
+            Pipeline.from_config(pipe_cfg).run()
+    finally:
+        if cfg.delete_video_after_inference:
+            if storage.is_remote(cfg.video):
+                storage.delete(cfg.video)
+            else:
+                log.warning("Vidéo locale %s non supprimée : pas un objet s3://", cfg.video)
+
+
 def run_match(
     match_uri: str, overrides: list[str] | None = None, skip_inference: bool = False
 ) -> Path:
@@ -46,19 +66,14 @@ def run_match(
         if not predictions.is_file():
             raise FileNotFoundError(f"{predictions} absent : relancer sans --skip-inference")
     else:
-        # En prod, la vidéo n'existe sur le disque que pendant ce bloc (storage.local_copy).
-        with storage.local_copy(cfg.video) as video:
-            pipe_cfg = load_config(
-                cfg.inference,
-                PipelineConfig,
-                variables={"video": str(video), "output_dir": str(out)},
-            )
-            Pipeline.from_config(pipe_cfg).run()
+        run_inference(cfg, out)
 
     analysis_cfg = load_config(cfg.analysis, AnalysisConfig)
-    match = load_match(
-        predictions, analysis_cfg.inputs, CourtCalibrations.from_config(cfg.court), fps=cfg.fps
+    video_info = VideoInfo.read(predictions, cfg.fps)
+    court = CourtCalibrations.from_config(
+        cfg.court, (video_info.width, video_info.height), video_info.fps
     )
+    match = load_match(predictions, analysis_cfg.inputs, court, fps=cfg.fps)
     AnalysisPipeline.from_config(analysis_cfg).run(match)
     analysis_dir = match.save(out / "analysis")
     log.info("Analyse écrite dans %s", analysis_dir)
