@@ -65,8 +65,9 @@ Options, de la plus simple à la plus propre :
 2. Garage sur une petite VM (OVH, Scaleway) en France ;
 3. hébergement fourni par l'école ou le club.
 
-Dev : l'école fournit un espace partagé pour les vidéos (accord du 2026-12-16 ; modalités
-d'accès à préciser). Prod : Garage sur une VM en France, joignable par les navigateurs et
+Dev : l'école fournira un espace partagé compatible S3 pour les vidéos (accord du
+2026-12-16, pas encore disponible) : les chemins `s3://` marcheront tels quels. En attendant,
+les vidéos de match (~200 Go) sont en local chez un membre de l'équipe. Prod : Garage sur une VM en France, joignable par les navigateurs et
 les HF Jobs (voir `web.md`).
 
 ## RGPD

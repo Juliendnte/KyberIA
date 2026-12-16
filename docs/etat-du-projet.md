@@ -81,7 +81,10 @@ TrackNet** en PyTorch.
   Architecture : `web.md`. Le lien YouTube a été écarté : yt-dlp est bloqué depuis les HF
   Jobs (« Sign in to confirm you're not a bot »), et c'est contraire aux conditions de YouTube.
 - 2026-12-16 : front de l'app web en **React**.
-- 2026-12-16 : l'école fournit un **espace partagé pour les vidéos pendant le dev**.
+- 2026-12-16 : l'école fournira un **espace partagé compatible S3 pour les vidéos pendant le
+  dev** (pas encore disponible ; ~200 Go de matchs en local en attendant).
+- 2026-12-16 : une vidéo envoyée est supprimée à la fin de l'inférence **même si elle plante**
+  (l'utilisateur renvoie alors la vidéo).
 
 ## Points d'attention
 
