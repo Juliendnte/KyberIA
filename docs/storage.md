@@ -49,6 +49,11 @@ uv run kyberia storage get s3://kyberia-outputs/m1/analysis/stats.csv
 Partout où le projet attend un chemin (vidéo, `match.yaml`, sortie), une URI `s3://` marche.
 Les fichiers téléchargés sont mis en cache dans `data/cache/` (`KYBERIA_CACHE` pour changer).
 
+La vidéo d'un match passe par `storage.local_copy`, qui dépend de `KYBERIA_ENV` :
+- `dev` (défaut) : copie gardée dans le cache, pour relancer sans retélécharger plusieurs Go ;
+- `prod` : copie dans un dossier temporaire (`TMPDIR`), supprimé à la fin de l'inférence,
+  même si elle plante.
+
 ## Depuis un job Hugging Face
 
 Le job lit la vidéo et écrit ses sorties sur Garage avec les identifiants de `.env`
@@ -62,7 +67,14 @@ Options, de la plus simple à la plus propre :
 
 À trancher en équipe. En attendant, tout ce qui lit des données tourne en local.
 
-## RGPD (rappel, à décider)
+## RGPD
 
-- Durée de conservation des vidéos brutes après analyse.
+- **En production, les vidéos des utilisateurs ne sont pas conservées** (décidé le 2026-12-16) :
+  la vidéo est lue le temps de l'analyse puis supprimée (cache compris). Seuls les résultats
+  (stats par poste, événements) sont gardés. Garage ne stocke des vidéos que pour le
+  développement (vidéos d'entraînement et de test fournies par Lionel).
+- Fait côté pipeline : `KYBERIA_ENV=prod` (voir plus haut). Reste à faire côté app web :
+  si la vidéo envoyée transite par un bucket, la supprimer après l'analyse (et règle
+  d'expiration sur le bucket en filet de sécurité) ; ne jamais lancer `infer_video_preview`
+  (vidéo annotée = vidéo de l'utilisateur) en prod.
 - Les stats par poste restent indirectement nominatives (un poste à un instant = un joueur).

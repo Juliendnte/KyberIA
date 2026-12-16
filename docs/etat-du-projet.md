@@ -66,9 +66,15 @@ TrackNet** en PyTorch.
 - Hébergement de Garage joignable depuis Internet (tunnel, VM en France, école…).
 - Propriétaire des dépôts (org `ynov` ou Lionel). Il suffit de changer `configs/hub.yaml`.
 - Licence (MIT évoquée), dépôts de poids publics ou privés.
-- RGPD : durée de conservation des vidéos brutes après analyse.
 - Veilles demandées par le prof : modèle du ballon (TrackNet / successeurs / YOLO) et modèle
   des gestes (comparaison sur le F1), avec un document comparatif.
+
+## Décisions prises
+
+- 2026-12-16 : en production, les vidéos des utilisateurs ne sont pas conservées ; seuls les
+  résultats sont gardés (voir `storage.md`). Fait : `KYBERIA_ENV=prod` télécharge la vidéo
+  dans un dossier temporaire supprimé après l'inférence (cache gardé en dev).
+- 2026-12-16 : le produit sera utilisé via une app web, à développer dans ce dépôt.
 
 ## Points d'attention
 

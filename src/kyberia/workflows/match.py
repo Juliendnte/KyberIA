@@ -46,11 +46,14 @@ def run_match(
         if not predictions.is_file():
             raise FileNotFoundError(f"{predictions} absent : relancer sans --skip-inference")
     else:
-        video = storage.fetch(cfg.video)
-        pipe_cfg = load_config(
-            cfg.inference, PipelineConfig, variables={"video": str(video), "output_dir": str(out)}
-        )
-        Pipeline.from_config(pipe_cfg).run()
+        # En prod, la vidéo n'existe sur le disque que pendant ce bloc (storage.local_copy).
+        with storage.local_copy(cfg.video) as video:
+            pipe_cfg = load_config(
+                cfg.inference,
+                PipelineConfig,
+                variables={"video": str(video), "output_dir": str(out)},
+            )
+            Pipeline.from_config(pipe_cfg).run()
 
     analysis_cfg = load_config(cfg.analysis, AnalysisConfig)
     match = load_match(
