@@ -91,6 +91,11 @@ class ContactsFromModel(AnalysisStep):
 - GPU : `kyberia job run -- match s3://…/match.yaml`. Le job clone le dépôt **au commit
   courant** (qui doit être poussé), installe les extras et lance la même commande.
 
+## App web
+
+Voir `web.md` : fichier vidéo calibré dans le navigateur → envoi direct sur Garage → HF Job
+→ résultats en base. La vidéo est supprimée après l'inférence.
+
 ## Ajouter une étape de pipeline
 
 ```python

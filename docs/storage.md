@@ -65,7 +65,9 @@ Options, de la plus simple à la plus propre :
 2. Garage sur une petite VM (OVH, Scaleway) en France ;
 3. hébergement fourni par l'école ou le club.
 
-À trancher en équipe. En attendant, tout ce qui lit des données tourne en local.
+Dev : l'école fournit un espace partagé pour les vidéos (accord du 2026-12-16 ; modalités
+d'accès à préciser). Prod : Garage sur une VM en France, joignable par les navigateurs et
+les HF Jobs (voir `web.md`).
 
 ## RGPD
 

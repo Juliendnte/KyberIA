@@ -63,7 +63,8 @@ TrackNet** en PyTorch.
 
 ## Décisions en attente
 
-- Hébergement de Garage joignable depuis Internet (tunnel, VM en France, école…).
+- Hébergement de Garage joignable depuis Internet : l'app web pousse vers une VM en France
+  (navigateurs et HF Jobs doivent y accéder, voir `web.md`). À confirmer.
 - Propriétaire des dépôts (org `ynov` ou Lionel). Il suffit de changer `configs/hub.yaml`.
 - Licence (MIT évoquée), dépôts de poids publics ou privés.
 - Veilles demandées par le prof : modèle du ballon (TrackNet / successeurs / YOLO) et modèle
@@ -75,6 +76,12 @@ TrackNet** en PyTorch.
   résultats sont gardés (voir `storage.md`). Fait : `KYBERIA_ENV=prod` télécharge la vidéo
   dans un dossier temporaire supprimé après l'inférence (cache gardé en dev).
 - 2026-12-16 : le produit sera utilisé via une app web, à développer dans ce dépôt.
+  L'utilisateur **envoie son fichier vidéo**, qui est supprimé après l'inférence ; la
+  calibration et la revue des actions se font dans le navigateur sur le fichier local.
+  Architecture : `web.md`. Le lien YouTube a été écarté : yt-dlp est bloqué depuis les HF
+  Jobs (« Sign in to confirm you're not a bot »), et c'est contraire aux conditions de YouTube.
+- 2026-12-16 : front de l'app web en **React**.
+- 2026-12-16 : l'école fournit un **espace partagé pour les vidéos pendant le dev**.
 
 ## Points d'attention
 
