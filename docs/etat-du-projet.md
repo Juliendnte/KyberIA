@@ -14,7 +14,7 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 
 - `github.com/Juliendnte/KyberIA`. Le travail est sur **`dev`**. `main` est resté au commit
   initial : à mettre à jour par une PR depuis `dev` une fois cette base relue.
-- 39 tests, tous verts (`uv run pytest`) ; ruff propre.
+- 71 tests, tous verts (`uv run pytest`) ; ruff propre.
 - L'ancien dépôt (`KYBERIA`, équipe précédente) sert d'archive : n'y reprendre que de la
   logique, jamais le README (il décrit un système qui n'existe pas).
 
@@ -31,24 +31,26 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 | Métriques : F1 à tolérance, F1 par geste, ballon, cosinus de trajectoire | tests |
 | **Garage** : démarrage, clé, 4 buckets, `storage put / ls / get` | conteneur jetable, Garage v1.0.1 |
 | **Hugging Face, lecture** : `hub pull hf://dev/yolo/best_lionel.pt` | téléchargé, 13 classes lues |
+| **Dataset de gestes** converti (2026-12-16), découpé par match | 31 292 images train (3 JO + 3 clubs), 5 551 val (FRA-GER), 5 989 test (ITA-FRA) |
+| **Entraînement YOLO gestes** (`kyberia train`) | 1 epoch de test en local (RTX 5070), mAP50 0,15 sur FRA-GER ; images de FRA-SRB uniquement, donc **pas une baseline** |
+| **Revue visuelle des gestes** (`configs/pipelines/review_gestures.yaml`) | FRA-GER entier rendu le 2026-12-17 : 244 384 frames en 69 min (RTX 5070, NVENC), 6,3 Go |
+| **TrackNet hérité en PyTorch** (`tracknet_keras`, `scripts/convert_tracknet_keras.py`) | heatmaps identiques à TensorFlow (écart 1e-6 sur CPU, même pic sur 10/10 triplets de FRA-GER) ; poids en local dans `data/weights/`, pas encore sur le Hub |
+| **Ballon + JEU / NON_JEU sur FRA-GER entier** (`infer_ball.yaml`, `kyberia eval-rallies`) | voir « Méthodes » : rappel du jeu 97 %, mais précision 22 % |
 | Compatibilité `huggingface_hub` 2.6 (fonctions et paramètres utilisés) | introspection, sans appel facturé |
 
 ## En place mais jamais lancé
 
-- **TrackNet en inférence** : pas de poids (`hf://dev/tracknet/best.pt` n'existe pas).
 - **Modèle de gestes dans le pipeline** : poids téléchargeables, jamais passés sur une vraie
   vidéo de volley.
 - **Publication sur le Hub** (`hub push-run`, `push-file`) et **jobs GPU** (`job run`).
-- **Conversion des annotations de gestes** (`scripts/convert_gesture_annotations.py`) : vidéos
-  reçues, conversion pas encore lancée.
-- Entraînements (`kyberia train`) : pas de données.
+- Entraînement de **TrackNet** et du modèle **joueurs** (`kyberia train`).
 
 ## Bloquants
 
 | # | Bloquant | Conséquence | Qui |
 |---|---|---|---|
 | ~~1~~ | ~~Vidéos des 5 matchs JO 2024 pas reçues~~ : **reçues le 2026-12-16** (~200 Go, en local chez un membre en attendant l'espace S3 de l'école) | | |
-| 2 | Poids TrackNet en Keras (`.h5`), notre réseau est en PyTorch | pas de ballon → pas de contacts → pas de stats | équipe : convertir ou réentraîner |
+| ~~2~~ | ~~Poids TrackNet en Keras~~ : **convertis le 2026-12-17** (modèle `tracknet_keras`). Reste à les publier sur le Hub | | |
 | 3 | Garage seulement en local | les jobs GPU HF ne peuvent pas lire les vidéos | équipe : choisir un hébergement (`storage.md`) |
 | 4 | Autorisation FFVB pas écrite | entraînement et stockage juridiquement fragiles | Lionel / FFVB |
 
@@ -56,6 +58,7 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 
 | Sujet | Aujourd'hui | Limite connue |
 |---|---|---|
+| JEU / NON_JEU | règles sur le ballon seul (absence, immobile, confiance) | FRA-GER (2026-12-17) : le vrai jeu = 18 % du match, détecté = 64 %. Rappel 97 %, précision 22 % ; 203/214 échanges trouvés mais 172 échanges fictifs. Le ballon est vraiment visible et en mouvement hors jeu (renvoyé au serveur, échauffement, pauses de set) : il faut un autre signal |
 | Contacts | changement de direction du ballon > 60° | rebonds, filet et antennes donnent des faux positifs |
 | Complexes K0–K5 | ordre des possessions + geste pour K4 / K5 | règles à valider avec Lionel ; l'adversaire (loin) est mal détecté |
 | Gestes | `best_lionel.pt` (ancienne équipe), correspondance des 11 gestes remplie | jamais évalué sur un jeu de test séparé par match |
@@ -110,13 +113,17 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 ## Prochaines étapes
 
 1. Relire `dev`, puis le merger dans `main`.
-2. Convertir les poids TrackNet `.h5` → PyTorch (vérifier l'ordre Conv / BN / ReLU et le
-   format d'entrée), puis les publier en `hf://dev/tracknet/best.pt`.
-3. Vidéos reçues : régénérer le dataset de gestes (annotations vérifiées le 2026-12-16 :
-   noms, frames, classes ; 46 272 boîtes sur 5 matchs JO + 3 matchs de club), constituer un
-   **jeu de test par match**.
-4. Lire les fichiers DataVolley (reprendre la logique de `../KYBERIA/.../extracted.py`) pour
-   évaluer actions, complexes et stats par poste contre la référence FFVB.
+2. Fait : poids TrackNet convertis (`data/weights/tracknet_keras*.pt`). Reste : les publier
+   sur le Hub, et refaire le JEU / NON_JEU (voir « Méthodes »).
+3. Fait : dataset de gestes régénéré, avec un **jeu de test par match** (ITA-FRA). Reste :
+   entraîner le modèle de gestes (1 image sur 10 par match, `data.params.train_stride`), puis
+   le comparer à `best_lionel.pt` sur le test, en vérifiant que ce dernier ne l'a pas vu.
+4. Fait : lecture des fichiers DataVolley (`kyberia datavolley`, `evaluation/datavolley.py`).
+   Vérifié sur FRA-GER (scores des 5 sets et 216 points identiques à `[3SET]`). Chaque touche
+   porte son échange (`rally`) et le sens du ballon après elle (`ball_to`,
+   `direction_change`), déduits de la touche suivante. Reste :
+   comparer nos actions, complexes et stats par poste à cette référence ; interpréter les
+   codes `$$&` (~100 lignes par match, sans doute des fins d'échange non attribuées).
 5. Évaluer la chaîne actuelle (ballon, contacts, gestes) : c'est la baseline à battre.
 6. Héberger Garage et faire tourner un premier `kyberia job run` sur un extrait.
 7. Les deux veilles (ballon, gestes) → choix des modèles.
