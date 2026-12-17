@@ -136,6 +136,32 @@ def datavolley(
     )
 
 
+@app.command("eval-rallies")
+def eval_rallies(
+    analysis_dir: Annotated[Path, typer.Argument(help="Sortie de `kyberia analyze` (rallies.csv)")],
+    dvw: Annotated[Path, typer.Argument(help="Fichier DataVolley du même match")],
+    end_margin_s: Annotated[
+        float, typer.Option(help="Dernière touche -> ballon mort (DataVolley n'a pas la fin)")
+    ] = 2.0,
+    boundary_s: Annotated[
+        float, typer.Option(help="Marge ignorée autour des frontières (DataVolley est à 1 s)")
+    ] = 1.0,
+) -> None:
+    """Compare le découpage JEU / NON_JEU aux échanges DataVolley (référence FFVB)."""
+    import json
+
+    import pandas as pd
+
+    from kyberia.evaluation.datavolley import read_dvw
+    from kyberia.evaluation.rallies import rally_scores, reference_rallies
+
+    video = json.loads((analysis_dir / "video.json").read_text())
+    ref = reference_rallies(read_dvw(dvw).actions, end_margin_s)
+    pred = pd.read_csv(analysis_dir / "rallies.csv")
+    scores = rally_scores(pred, ref, video["n_frames"], video["fps"], boundary_s)
+    typer.echo(json.dumps(scores, indent=2))
+
+
 # ---------------------------------------------------------------- Hugging Face
 
 
