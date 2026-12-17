@@ -1,0 +1,46 @@
+# Ballon seul, avec les deux jeux de poids TrackNet hérités, en un passage (la lecture de la
+# vidéo coûte plus que le réseau) -> predictions.csv, clés `ball` et `ball_occlusion`.
+#   uv run kyberia pipeline configs/pipelines/infer_ball.yaml \
+#     -v video="data/raw/2024-08-05 JO24 FRA-GER 3-2.mp4" -v output_dir=outputs/ball/FRA-GER
+# Puis : uv run kyberia analyze outputs/ball/FRA-GER/predictions.csv outputs/ball/FRA-GER \
+#     [-s inputs.ball=ball_occlusion]
+# Poids : uv run --with h5py python scripts/convert_tracknet_keras.py (voir le script).
+name: infer_ball
+
+vars:
+  video: data/raw/match.mp4
+  output_dir: outputs/ball
+  start: 0
+  max_frames: null
+
+source:
+  name: video
+  params:
+    path: ${video}
+    start: ${start}
+    max_frames: ${max_frames}
+
+steps:
+  - name: infer
+    params:
+      key: ball
+      # 16 triplets = 2,5 Go de GPU et le meilleur débit (RTX 5070, 2026-12-17). À 64, les deux
+      # modèles dépassent 12 Go et WSL bascule en mémoire système : 50x plus lent.
+      batch_size: 16
+      model:
+        name: tracknet_keras
+        weights: data/weights/tracknet_keras.pt
+        # 0.5 : seuil de l'ancienne équipe (CONFIDENCE_THRESHOLD).
+        params: {threshold: 0.5}
+  - name: infer
+    params:
+      key: ball_occlusion
+      batch_size: 16
+      model:
+        name: tracknet_keras
+        # Entraîné par l'ancienne équipe pour garder le ballon caché par un joueur ;
+        # jamais utilisé par leur pipeline. À comparer à `ball`.
+        weights: data/weights/tracknet_keras_occlusion.pt
+        params: {threshold: 0.5}
+  - name: export_predictions_csv
+    params: {path: "${output_dir}/predictions.csv"}
