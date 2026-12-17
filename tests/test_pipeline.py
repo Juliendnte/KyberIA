@@ -44,3 +44,38 @@ def test_export_csv(frames, tmp_path):
     assert Pipeline(ListSource(frames), [ExportPredictionsCsv(str(out))]).run() == len(frames)
     lines = out.read_text().splitlines()
     assert len(lines) == 2 and "ball" in lines[1]
+
+
+def test_draw_colors_by_class(frames):
+    from kyberia.core.types import Detection
+    from kyberia.inference.visualize import DrawPredictions
+
+    def drawn(color_by):
+        f = Frame(image=frames[0].image.copy() * 0, index=0, timestamp=3725.0)
+        f.predictions["g"] = Prediction(
+            detections=[
+                Detection((10, 40, 50, 100), 0.9, 0, "serve"),
+                Detection((90, 40, 130, 100), 0.8, 1, "block"),
+            ]
+        )
+        img = DrawPredictions(color_by=color_by, frame_info=True).process(f).image
+        return tuple(img[70, 10]), tuple(img[70, 90])
+
+    by_class, by_model = drawn("class"), drawn("model")
+    assert by_class[0] != by_class[1] and by_model[0] == by_model[1]
+
+
+def test_write_video_with_ffmpeg(frames, tmp_path):
+    import shutil
+
+    import pytest
+
+    from kyberia.preprocessing.io import WriteVideo
+
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("ffmpeg absent")
+    out = tmp_path / "v.mp4"
+    step = WriteVideo(str(out), fps=10, ffmpeg_args=["-c:v", "mpeg4"])
+    assert len(list(step(iter(frames)))) == len(frames)
+    cap = cv2.VideoCapture(str(out))
+    assert int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) == len(frames)
