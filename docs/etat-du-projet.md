@@ -51,7 +51,7 @@ stats) contre DataVolley, et à publier les poids sur le Hub (ils sont en local)
 
 | # | Bloquant | Conséquence | Qui |
 |---|---|---|---|
-| ~~1~~ | ~~Vidéos des 5 matchs JO 2024 pas reçues~~ : **reçues le 2026-12-16** (~200 Go, en local chez un membre en attendant l'espace S3 de l'école) | | |
+| ~~1~~ | ~~Vidéos des 6 matchs JO 2024 pas reçues~~ : **reçues le 2026-12-16** (~200 Go, en local chez un membre en attendant l'espace S3 de l'école) | | |
 | ~~2~~ | ~~Poids TrackNet en Keras~~ : **convertis le 2026-12-17** (modèle `tracknet_keras`). Reste à les publier sur le Hub | | |
 | 3 | Garage seulement en local | les jobs GPU HF ne peuvent pas lire les vidéos | équipe : choisir un hébergement (`storage.md`) |
 | 4 | Autorisation FFVB pas écrite | entraînement et stockage juridiquement fragiles | Lionel / FFVB |
