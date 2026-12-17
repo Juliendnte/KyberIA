@@ -1,0 +1,6 @@
+# Dataset au format Ultralytics (chemins relatifs à `path`).
+path: ../../data/processed/players
+train: images/train
+val: images/val
+names:
+  0: player

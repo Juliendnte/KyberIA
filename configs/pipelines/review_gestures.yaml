@@ -1,0 +1,48 @@
+# Revue visuelle du modèle de gestes sur un match : chaque frame avec les gestes détectés
+# (une couleur par geste, numéro de frame et instant en haut à gauche) + predictions.csv.
+#   uv run kyberia pipeline configs/pipelines/review_gestures.yaml \
+#     -v video="data/raw/2024-08-05 JO24 FRA-GER 3-2.mp4" -v output_dir=outputs/review/FRA-GER
+# Extrait seulement : ajouter -v start=12500 -v max_frames=900 (30 s à 30 fps).
+# Local uniquement (GPU NVIDIA pour l'encodage) : un match entier donne plusieurs Go.
+name: review_gestures
+
+vars:
+  video: data/raw/match.mp4
+  output_dir: outputs/review
+  # Dernier entraînement de `kyberia train configs/experiments/yolo_gestures.yaml`.
+  weights: runs/yolo_gestures/latest/yolo/weights/best.pt
+  start: 0
+  max_frames: null
+
+source:
+  name: video
+  params:
+    path: ${video}
+    start: ${start}
+    max_frames: ${max_frames}
+
+steps:
+  - name: infer
+    params:
+      key: gestures
+      batch_size: 16
+      model:
+        name: yolo
+        weights: ${weights}
+        params:
+          imgsz: 960   # même taille qu'à l'entraînement
+          # 0.25 : seuil des mesures faites sur FRA-GER (2026-12-17). Plus bas, la vidéo se
+          # remplit de boîtes ; c'est une revue, on veut voir aussi les détections hésitantes.
+          conf: 0.25
+  - name: export_predictions_csv
+    params: {path: "${output_dir}/predictions.csv"}
+  - name: draw_predictions
+    params: {color_by: class, thickness: 3, font_scale: 0.8, frame_info: true}
+  - name: write_video
+    params:
+      path: "${output_dir}/gestures.mp4"
+      # NVENC : encodage H.264 sur la carte graphique, sans ralentir l'inférence.
+      # cq 28 : ~3 Go par heure de 1080p (mesuré sur FRA-GER), étiquettes nettes. Monter le
+      # cq (ex. 32) pour un fichier plus léger.
+      # Sans GPU NVIDIA : [-c:v, libopenh264, -b:v, 4M].
+      ffmpeg_args: [-c:v, h264_nvenc, -preset, p4, -cq, "28"]

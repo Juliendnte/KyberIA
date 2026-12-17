@@ -1,0 +1,28 @@
+# Hugging Face : SEUL endroit où apparaissent les noms de dépôts et les réglages des jobs.
+# Ailleurs, on référence les poids par alias : `hf://dev/yolo/best_lionel.pt`.
+# Les données (vidéos, annotations) ne vont JAMAIS sur HF : elles restent sur Garage.
+org: ynov
+# Privé tant que la licence et l'accord FFVB (écrit) ne sont pas réglés : les poids sont
+# entraînés sur des vidéos FFVB. Passer à false le jour où le projet devient open source.
+private: true
+
+repos:
+  dev: ynov/kyberia-models-dev     # tous les essais ; poids hérités (yolo/best_lionel.pt)
+  prod: ynov/kyberia-models        # poids validés uniquement, toujours référencés par tag (@v1.0)
+
+job:
+  # T4 (~0,40 $/h) : le GPU le moins cher, suffisant pour l'inférence YOLO / TrackNet.
+  # Les 150 $ de crédits Ynov sont partagés entre plusieurs groupes.
+  flavor: t4-small
+  # Plafond de coût : un job bloqué est tué au bout de ce délai. Match entier : --timeout 90m.
+  timeout: 30m
+  # Même version de Python que le projet (.python-version), uv préinstallé.
+  image: ghcr.io/astral-sh/uv:python3.13-bookworm
+  # Le job clone ce dépôt au commit courant : il doit être poussé (vérifié au lancement).
+  repo_url: https://github.com/Juliendnte/KyberIA.git
+  extras: [torch, yolo, hub, storage]
+  # opencv-python (tiré par ultralytics) a besoin de libGL, absente de l'image.
+  apt_packages: [libgl1, libglib2.0-0]
+  # Variables de .env transmises au job (chiffrées par HF). HF_TOKEN en LECTURE seule :
+  # s'il fuit depuis un job, personne ne peut écraser les modèles.
+  secrets: [HF_TOKEN, S3_ENDPOINT_URL, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_REGION]

@@ -1,0 +1,64 @@
+# Inférence sur un match : joueurs (YOLO + suivi), ballon (TrackNet), gestes (YOLO)
+# -> predictions.csv + predictions.meta.json, entrée de l'analyse.
+#
+#   uv run kyberia pipeline configs/pipelines/infer_video.yaml -v video=data/raw/m1.mp4 -v output_dir=outputs/m1
+#   (`kyberia match` remplit ces variables tout seul)
+name: infer_video
+
+vars:
+  video: data/raw/match.mp4
+  output_dir: outputs/match
+
+source:
+  name: video
+  params:
+    path: ${video}
+
+steps:
+  - name: infer
+    params:
+      key: players
+      batch_size: 16
+      model:
+        name: yolo
+        params:
+          # Modèle COCO pré-entraîné, classe 0 = personne : pas besoin de fine-tuning
+          # pour trouver des silhouettes. Medium : les joueurs du fond sont petits.
+          base: yolo11m.pt
+          classes: [0]
+          conf: 0.3
+          # Suivi : un même joueur garde son track_id, indispensable pour les possessions.
+          tracker: bytetrack.yaml
+
+  - name: infer
+    params:
+      key: ball
+      # 16 triplets : meilleur débit sans saturer un GPU de 12 Go (voir infer_ball.yaml).
+      batch_size: 16
+      model:
+        # TrackNet de l'ancienne équipe, converti en PyTorch (scripts/convert_tracknet_keras.py).
+        # Le classifieur JEU / NON_JEU de l'analyse est entraîné sur CE ballon.
+        name: tracknet_keras
+        # À publier sur le Hub (hf://...) pour les jobs et l'app web.
+        weights: data/weights/tracknet_keras.pt
+        params:
+          # 0.5 : seuil de l'ancienne équipe (CONFIDENCE_THRESHOLD).
+          threshold: 0.5
+
+  - name: infer
+    params:
+      key: gestures
+      batch_size: 16
+      model:
+        name: yolo
+        # Poids de l'ancienne équipe, déjà sur le Hub.
+        weights: hf://dev/yolo/best_lionel.pt
+        params:
+          # 0.4 : seuil retenu par l'ancienne équipe pour les gestes (moins de faux positifs).
+          conf: 0.4
+          # best_lionel.pt détecte aussi 0 `ball` et 1 `net` : ce ne sont pas des gestes, une
+          # boîte « ball » sur un joueur serait prise pour son geste. Gestes = classes 2 à 12.
+          classes: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+  - name: export_predictions_csv
+    params: {path: "${output_dir}/predictions.csv"}

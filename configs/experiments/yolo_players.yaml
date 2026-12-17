@@ -1,0 +1,21 @@
+# Fine-tuning YOLO pour détecter les joueurs.
+# uv run kyberia train configs/experiments/yolo_players.yaml -s train.epochs=5
+_base_: _base.yaml
+name: yolo_players
+
+model:
+  name: yolo
+  params:
+    base: yolo11n.pt   # point de départ pré-entraîné
+    imgsz: 640
+
+data:
+  path: configs/datasets/players.yaml   # dataset au format Ultralytics
+
+train:
+  epochs: 100
+  batch_size: 16
+  lr: 0.01
+  extra:              # passé tel quel à ultralytics.YOLO.train
+    patience: 20
+    fliplr: 0.5

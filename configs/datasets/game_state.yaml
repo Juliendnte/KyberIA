@@ -1,0 +1,24 @@
+# Matchs pour le classifieur JEU / NON_JEU (scripts/train_game_state.py).
+# Étiquettes : échanges DataVolley (service -> dernière touche + end_margin_s).
+# predictions : sortie de configs/pipelines/infer_ball.yaml sur la vidéo du match.
+# Découpage PAR MATCH : val = FRA-GER (seuil et réglages), test = ITA-FRA (une seule fois, à la fin).
+dvw_root: ../KYBERIA/data/data_raw/match_data
+predictions_root: outputs/ball
+
+# Dernière touche -> ballon mort : DataVolley n'a pas la fin de l'échange (point saisi ~4 s
+# après la dernière touche, convention de saisie). 2 s = retombée du ballon après une défense.
+end_margin_s: 2.0
+# Frames à moins d'1 s d'un début ou d'une fin d'échange : DataVolley est à la seconde,
+# leur étiquette est incertaine, on ne les apprend pas et on ne les note pas.
+boundary_s: 1.0
+
+matches:
+  train:
+    FRA-SRB: "2024-07-28 fra-srb 3-2/&2024-07-28 jo24 fra-srb 3-2.dvw"
+    FRA-CAN: "2024-07-30 fra-can 3-0/&2024-07-30 jo24 fra-can 3-0.dvw"
+    FRA-SLO: "2024-08-02 fra-slo 2-3/&2024-08-02 jo24 fra-slo 2-3.dvw"
+    FRA-POL: "2024-08-10 fra-pol 3-0/&2024-08-10 jo24 fra-pol 3-0.dvw"
+  val:
+    FRA-GER: "2024-08-05 fra-ger 3-2/&2024-08-05 jo24 fra-ger 3-2.dvw"
+  test:
+    ITA-FRA: "2024-08-07 ita-fra 0-3/&2024-08-07 jo24 ita-fra 0-3.dvw"

@@ -1,0 +1,6 @@
+# Valeurs communes à toutes les expériences. Les autres configs en héritent via `_base_`.
+output_dir: runs
+train:
+  device: auto
+  seed: 42
+  num_workers: 4

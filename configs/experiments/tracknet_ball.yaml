@@ -1,0 +1,22 @@
+# Entraînement TrackNet pour suivre la balle.
+# data.path doit contenir train/ et val/ (format décrit dans models/tracknet/dataset.py)
+_base_: _base.yaml
+name: tracknet_ball
+
+model:
+  name: tracknet
+  weights: null        # chemin d'un .pt pour reprendre / fine-tuner
+  params:
+    seq_len: 3
+    input_size: [288, 512]
+    sigma: 2.5
+
+data:
+  path: data/processed/ball
+
+train:
+  epochs: 30
+  batch_size: 8
+  lr: 0.001
+  extra:
+    weight_decay: 0.0001
