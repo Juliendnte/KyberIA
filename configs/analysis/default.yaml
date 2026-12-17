@@ -14,20 +14,26 @@ steps:
   # Pieds des joueurs -> mètres -> côté + zone 1-6. Sans calibration : zones vides.
   - name: court_projection
 
-  - name: game_state
+  # JEU / NON_JEU appris sur les échanges DataVolley (scripts/train_game_state.py).
+  # Les règles sur le ballon seul (étape `game_state`, gardée comme référence) classaient
+  # ~64 % du match en JEU contre 18 % en réalité : le ballon bouge aussi hors jeu.
+  # Test ITA-FRA (2026-12-17) : précision 0,94, rappel 0,99, 130/137 échanges, 3 fictifs.
+  - name: game_state_model
     params:
-      # 2 s de ballon introuvable : bien plus long qu'une occlusion pendant un échange
-      # (joueur devant le ballon), plus court qu'un temps mort.
-      absence_s: 2.0
-      # Ballon immobile 2 s = tenu par le serveur ou au sol après le point.
-      static_s: 2.0
-      # En dessous de 30 px entre deux frames, on considère le ballon immobile (bruit de détection).
-      static_move_px: 30
-      low_score_s: 2.0
-      # Même seuil que la détection TrackNet : en dessous, la position n'est pas fiable.
-      min_score: 0.5
-      # un vrai échange dépasse toujours 3 s. Nouveau par rapport à l'ancien code.
-      min_rally_s: 3.0
+      # Entraîné sur le ballon de `tracknet_keras` avec tracknet_keras.pt (pas « occlusion »,
+      # moins bon : F1 0,93 contre 0,95 sur FRA-GER). Un autre détecteur de ballon change
+      # les caractéristiques : réentraîner. À publier sur le Hub (hf://...).
+      model: data/weights/game_state_ball.joblib
+      # 0,3 : choisi sur FRA-GER. Même précision qu'à 0,5 (0,92-0,93), plus d'échanges
+      # courts retrouvés (196 contre 190 sur 214).
+      threshold: 0.3
+      # Lissage de la probabilité sur 1 s : évite les bascules frame à frame.
+      smooth_s: 1.0
+      # Deux échanges sont séparés d'au moins 13 s (FRA-GER) : une coupure de moins de 3 s
+      # est le ballon caché ou une hésitation, pas une fin d'échange.
+      max_gap_s: 3.0
+      # Un point sur faute de service ne dure que ~2 s : ne pas exiger plus de 1,5 s.
+      min_rally_s: 1.5
 
   - name: trajectory
     params:
