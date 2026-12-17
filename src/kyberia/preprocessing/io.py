@@ -2,6 +2,8 @@
 
 import csv
 import json
+import shutil
+import subprocess
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
@@ -29,24 +31,59 @@ class SaveFrames(FrameStep):
 
 @STEPS.register("write_video")
 class WriteVideo(Step):
-    def __init__(self, path: str, fps: float | None = None, codec: str = "mp4v") -> None:
-        self.path, self.fps, self.codec = Path(path), fps, codec
+    """Écrit les frames dans une vidéo.
+
+    Sans `ffmpeg_args` : OpenCV avec le fourcc `codec` (mp4v par défaut, lourd et illisible
+    dans un navigateur). Avec `ffmpeg_args` (ex. `[-c:v, h264_nvenc, -cq, "28"]`) : les
+    frames sont envoyées à ffmpeg, qui encode en H.264 lisible partout.
+    """
+
+    def __init__(
+        self,
+        path: str,
+        fps: float | None = None,
+        codec: str = "mp4v",
+        ffmpeg_args: list[str] | None = None,
+    ) -> None:
+        self.path, self.fps, self.codec, self.ffmpeg_args = Path(path), fps, codec, ffmpeg_args
+
+    def _open_ffmpeg(self, w: int, h: int, fps: float) -> subprocess.Popen:
+        if shutil.which("ffmpeg") is None:
+            raise FileNotFoundError("ffmpeg introuvable : l'installer ou retirer `ffmpeg_args`")
+        cmd = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
+            *map(str, self.ffmpeg_args or []),
+            # yuv420p + faststart : lecture immédiate dans un navigateur ou un lecteur web.
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(self.path),
+        ]  # fmt: skip
+        return subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     def __call__(self, frames: Iterable[Frame]) -> Iterator[Frame]:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        writer = None
+        writer = proc = None
         try:
             for frame in frames:
-                if writer is None:
+                if writer is None and proc is None:
                     h, w = frame.image.shape[:2]
                     fps = self.fps or frame.meta.get("fps") or 30.0
-                    fourcc = cv2.VideoWriter_fourcc(*self.codec)
-                    writer = cv2.VideoWriter(str(self.path), fourcc, fps, (w, h))
-                writer.write(frame.image)
+                    if self.ffmpeg_args is not None:
+                        proc = self._open_ffmpeg(w, h, fps)
+                    else:
+                        fourcc = cv2.VideoWriter_fourcc(*self.codec)
+                        writer = cv2.VideoWriter(str(self.path), fourcc, fps, (w, h))
+                if proc is not None:
+                    proc.stdin.write(frame.image.tobytes())
+                else:
+                    writer.write(frame.image)
                 yield frame
         finally:
             if writer is not None:
                 writer.release()
+            if proc is not None:
+                proc.stdin.close()
+                if proc.wait() != 0:
+                    raise RuntimeError(f"ffmpeg a échoué (code {proc.returncode}) : {self.path}")
 
 
 def meta_path(predictions_csv: str | Path) -> Path:
