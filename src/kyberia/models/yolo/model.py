@@ -4,6 +4,8 @@ Le dataset suit le format Ultralytics : `data.path` pointe vers un dataset.yaml
 (voir configs/datasets/players.yaml).
 """
 
+import re
+from collections import defaultdict
 from collections.abc import Sequence
 from functools import cached_property
 from pathlib import Path
@@ -14,6 +16,22 @@ from kyberia.core.config import DataConfig, TrainConfig
 from kyberia.core.registry import MODELS
 from kyberia.core.types import Detection, Frame, Prediction
 from kyberia.models.base import VisionModel
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
+
+
+def sample_by_video(images: Sequence[Path], stride: int) -> list[Path]:
+    """Garde une image sur `stride` dans CHAQUE vidéo (noms `<vidéo>_<frame>.jpg`).
+
+    À préférer à l'option `fraction` d'Ultralytics, qui prend les premiers fichiers par
+    ordre alphabétique : à 10 %, toutes les images viendraient du même match.
+    """
+    if not isinstance(stride, int) or stride < 1:
+        raise ValueError(f"train_stride doit être un entier >= 1, reçu {stride!r}")
+    by_video: dict[str, list[Path]] = defaultdict(list)
+    for image in sorted(images):
+        by_video[re.sub(r"_\d+$", "", image.stem)].append(image)
+    return [image for video in by_video.values() for image in video[::stride]]
 
 
 @MODELS.register("yolo")
@@ -43,19 +61,32 @@ class YoloModel(VisionModel):
         return YOLO(self.weights or self.base)
 
     @staticmethod
-    def _resolve_dataset_yaml(dataset_yaml: str, run_dir: Path) -> str:
-        """Rend `path` absolu (relatif au yaml) et copie le yaml résolu dans le run."""
+    def _resolve_dataset_yaml(dataset_yaml: str, run_dir: Path, train_stride: int = 1) -> str:
+        """Rend `path` absolu (relatif au yaml) et copie le yaml résolu dans le run.
+
+        Si `train_stride` > 1, l'entraînement lit une liste d'images échantillonnées, gardée
+        dans le run (`train.txt`). Validation et test restent complets.
+        """
         src = Path(dataset_yaml).resolve()
         spec = yaml.safe_load(src.read_text(encoding="utf-8"))
         root = Path(spec.get("path", "."))
         spec["path"] = str(root if root.is_absolute() else (src.parent / root).resolve())
+        if train_stride != 1:
+            folder = Path(spec["path"]) / spec["train"]
+            images = [p for p in folder.glob("*") if p.suffix.lower() in IMAGE_SUFFIXES]
+            if not images:
+                raise FileNotFoundError(f"Aucune image d'entraînement dans {folder}")
+            listing = (run_dir / "train.txt").resolve()
+            kept = sample_by_video(images, train_stride)
+            listing.write_text("".join(f"{p}\n" for p in kept), encoding="utf-8")
+            spec["train"] = str(listing)
         out = run_dir / "dataset.yaml"
         out.write_text(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), encoding="utf-8")
         return str(out)
 
     def train(self, data: DataConfig, train: TrainConfig, run_dir: Path) -> Path:
         self.net.train(
-            data=self._resolve_dataset_yaml(data.path, run_dir),
+            data=self._resolve_dataset_yaml(data.path, run_dir, **data.params),
             epochs=train.epochs,
             batch=train.batch_size,
             lr0=train.lr,

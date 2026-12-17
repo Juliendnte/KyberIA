@@ -13,6 +13,11 @@ model:
 
 data:
   path: configs/datasets/gestures.yaml
+  params:
+    # 1 image sur 10 dans chaque match : les frames voisines sont presque identiques, tout
+    # garder coûte ~10x plus de calcul pour peu d'information. Mettre 1 pour tout prendre.
+    # Ne pas utiliser `extra.fraction` à la place : il ne prend que le premier match.
+    train_stride: 10
 
 train:
   epochs: 100
