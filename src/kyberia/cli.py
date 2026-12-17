@@ -116,6 +116,26 @@ def restats(analysis_dir: Path) -> None:
     typer.echo(f"Stats recalculées : {run(analysis_dir)}")
 
 
+@app.command()
+def datavolley(
+    dvw: Path,
+    output: Path,
+    fps: Annotated[float, typer.Option(help="fps de la vidéo, pour la colonne frame")] = 30.0,
+) -> None:
+    """Fichier DataVolley (.dvw) -> actions.csv, points.csv, players.csv (référence FFVB)."""
+    from kyberia.evaluation.datavolley import read_dvw, video_name
+
+    m = read_dvw(dvw)
+    output.mkdir(parents=True, exist_ok=True)
+    m.with_frames(fps).to_csv(output / "actions.csv", index=False)
+    m.points.to_csv(output / "points.csv", index=False)
+    m.players.to_csv(output / "players.csv", index=False)
+    typer.echo(
+        f"{m.home} - {m.away} (vidéo : {video_name(m)}) : {len(m.actions)} touches, "
+        f"{len(m.points)} points -> {output}"
+    )
+
+
 # ---------------------------------------------------------------- Hugging Face
 
 
