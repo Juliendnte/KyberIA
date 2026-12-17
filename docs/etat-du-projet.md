@@ -13,8 +13,8 @@ stats) contre DataVolley. Les poids sont sur le Hub (`dev`), prêts pour les job
 
 ## Dépôt
 
-- `github.com/Juliendnte/KyberIA`. Le travail est sur **`dev`**. `main` est resté au commit
-  initial : à mettre à jour par une PR depuis `dev` une fois cette base relue.
+- `github.com/Juliendnte/KyberIA`. Le travail est sur **`dev`**, fusionné dans `main` par PR
+  une fois relu (première PR `dev` → `main` : #1, le 2026-12-17).
 - 73 tests, tous verts (`uv run pytest`) ; ruff propre.
 - L'ancien dépôt (`KYBERIA`, équipe précédente) sert d'archive : n'y reprendre que de la
   logique, jamais le README (il décrit un système qui n'existe pas).
@@ -117,7 +117,7 @@ stats) contre DataVolley. Les poids sont sur le Hub (`dev`), prêts pour les job
 
 ## Prochaines étapes
 
-1. Relire `dev`, puis le merger dans `main`.
+1. Fait : `dev` relu et fusionné dans `main` (PR #1, 2026-12-17).
 2. Fait : poids TrackNet convertis, JEU / NON_JEU appris, les deux publiés sur le Hub
    (`dev`) et utilisés par les configs. Reste : un premier `kyberia job run` (bloqué par le
    point 6).
