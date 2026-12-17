@@ -36,7 +36,7 @@ apparaissent les noms de dépôts.
 
 | Alias | Dépôt | Contenu |
 |---|---|---|
-| `dev` | `ynov/kyberia-models-dev` | tous les essais ; `yolo/best_lionel.pt` (hérité) |
+| `dev` | `ynov/kyberia-models-dev` | tous les essais ; `yolo/best_lionel.pt`, `tracknet_keras/*.pt` (hérités), `game_state/game_state_ball.joblib` |
 | `prod` | `ynov/kyberia-models` | poids validés, référencés par tag uniquement |
 
 `.env` (modèle : `.env.example`) :
@@ -120,20 +120,20 @@ de `hub.yaml`, puis lance `kyberia <commande>`. Logs en direct, puis durée et c
 - **Poids absents** : `kyberia hub pull` renvoie un `FileNotFoundError` explicite
   (cas actuel de `hf://dev/tracknet/best.pt`).
 
-## État (2026-12-06)
+## État (2026-12-17)
 
 | Fonction | Vérifié pour de vrai |
 |---|---|
 | `kyberia hub pull` (téléchargement `hf://`) | ✅ sur `hf://dev/yolo/best_lionel.pt` |
-| `kyberia hub push-run` / `push-file` | ❌ jamais lancé |
+| `kyberia hub push-file` | ✅ 2026-12-17 : `tracknet_keras/tracknet_keras.pt`, `tracknet_keras/tracknet_keras_occlusion.pt`, `game_state/game_state_ball.{joblib,json,test.json}` ; relus en `hf://` avec le token lecture, identiques octet par octet |
+| `kyberia hub push-run` | ❌ jamais lancé |
 | `kyberia job run` | ❌ jamais lancé (bloqué : Garage pas joignable depuis Internet) |
 
 ## À faire
 
 1. Créer `ynov/kyberia-models` (prod) et y publier une `v1.0` après validation.
-2. Publier les poids convertis le 2026-12-17 (`data/weights/tracknet_keras.pt`) et le
-   classifieur JEU / NON_JEU (`data/weights/game_state_ball.joblib`), puis remplacer les
-   chemins locaux par des `hf://` dans `configs/pipelines/infer_video*.yaml` et
-   `configs/analysis/default.yaml` : sans ça, un job ne les trouve pas.
+2. Réentraîner le classifieur JEU / NON_JEU ou changer de détecteur de ballon : republier
+   (`hub push-file data/weights/game_state_ball.joblib game_state/game_state_ball.joblib`),
+   les configs suivent la dernière version du dépôt `dev`.
 3. Décider du propriétaire final des dépôts (org `ynov` ou org de Lionel) : changer
    `configs/hub.yaml` suffit, les configs utilisent des alias.

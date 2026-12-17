@@ -25,7 +25,7 @@ steps:
     params:
       key: ball
       batch_size: 16
-      model: {name: tracknet_keras, weights: data/weights/tracknet_keras.pt}
+      model: {name: tracknet_keras, weights: hf://dev/tracknet_keras/tracknet_keras.pt}
   - name: infer
     params:
       key: gestures

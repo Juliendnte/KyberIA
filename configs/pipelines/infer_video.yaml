@@ -39,8 +39,8 @@ steps:
         # TrackNet de l'ancienne équipe, converti en PyTorch (scripts/convert_tracknet_keras.py).
         # Le classifieur JEU / NON_JEU de l'analyse est entraîné sur CE ballon.
         name: tracknet_keras
-        # À publier sur le Hub (hf://...) pour les jobs et l'app web.
-        weights: data/weights/tracknet_keras.pt
+        # Publié le 2026-12-17 (copie de data/weights/, scripts/convert_tracknet_keras.py).
+        weights: hf://dev/tracknet_keras/tracknet_keras.pt
         params:
           # 0.5 : seuil de l'ancienne équipe (CONFIDENCE_THRESHOLD).
           threshold: 0.5

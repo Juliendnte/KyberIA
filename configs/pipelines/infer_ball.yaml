@@ -29,7 +29,7 @@ steps:
       batch_size: 16
       model:
         name: tracknet_keras
-        weights: data/weights/tracknet_keras.pt
+        weights: hf://dev/tracknet_keras/tracknet_keras.pt
         # 0.5 : seuil de l'ancienne équipe (CONFIDENCE_THRESHOLD).
         params: {threshold: 0.5}
   - name: infer
@@ -40,7 +40,7 @@ steps:
         name: tracknet_keras
         # Entraîné par l'ancienne équipe pour garder le ballon caché par un joueur ;
         # jamais utilisé par leur pipeline. À comparer à `ball`.
-        weights: data/weights/tracknet_keras_occlusion.pt
+        weights: hf://dev/tracknet_keras/tracknet_keras_occlusion.pt
         params: {threshold: 0.5}
   - name: export_predictions_csv
     params: {path: "${output_dir}/predictions.csv"}

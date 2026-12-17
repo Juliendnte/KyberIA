@@ -9,7 +9,7 @@ L'architecture est complète et testée de bout en bout sur des données synthé
 détection des joueurs avec suivi, le stockage Garage, le **ballon** (TrackNet hérité, converti
 en PyTorch) et le découpage **JEU / NON_JEU** (classifieur appris sur DataVolley) tournent sur
 les vrais matchs JO 2024. Reste à évaluer le reste de la chaîne (contacts, actions, complexes,
-stats) contre DataVolley, et à publier les poids sur le Hub (ils sont en local).
+stats) contre DataVolley. Les poids sont sur le Hub (`dev`), prêts pour les jobs GPU.
 
 ## Dépôt
 
@@ -35,7 +35,7 @@ stats) contre DataVolley, et à publier les poids sur le Hub (ils sont en local)
 | **Dataset de gestes** converti (2026-12-16), découpé par match | 31 292 images train (3 JO + 3 clubs), 5 551 val (FRA-GER), 5 989 test (ITA-FRA) |
 | **Entraînement YOLO gestes** (`kyberia train`) | 1 epoch de test en local (RTX 5070), mAP50 0,15 sur FRA-GER ; images de FRA-SRB uniquement, donc **pas une baseline** |
 | **Revue visuelle des gestes** (`configs/pipelines/review_gestures.yaml`) | FRA-GER entier rendu le 2026-12-17 : 244 384 frames en 69 min (RTX 5070, NVENC), 6,3 Go |
-| **TrackNet hérité en PyTorch** (`tracknet_keras`, `scripts/convert_tracknet_keras.py`) | heatmaps identiques à TensorFlow (écart 1e-6 sur CPU, même pic sur 10/10 triplets de FRA-GER) ; poids en local dans `data/weights/`, pas encore sur le Hub |
+| **TrackNet hérité en PyTorch** (`tracknet_keras`, `scripts/convert_tracknet_keras.py`) | heatmaps identiques à TensorFlow (écart 1e-6 sur CPU, même pic sur 10/10 triplets de FRA-GER) ; poids sur le Hub (`hf://dev/tracknet_keras/`, 2026-12-17) |
 | **Ballon sur les 6 matchs JO** (`infer_ball.yaml`) | positions dans `outputs/ball/<match>/` ; calage DataVolley / vidéo vérifié sur les 6 (décalage 0 à 2 s) |
 | **Classifieur JEU / NON_JEU** (`game_state_model`, `scripts/train_game_state.py`) | test ITA-FRA : précision 0,94, rappel 0,99, 130/137 échanges, 3 fictifs, 0 fusionné (règles : 0,23 / 128 fictifs) |
 | Compatibilité `huggingface_hub` 2.6 (fonctions et paramètres utilisés) | introspection, sans appel facturé |
@@ -52,7 +52,7 @@ stats) contre DataVolley, et à publier les poids sur le Hub (ils sont en local)
 | # | Bloquant | Conséquence | Qui |
 |---|---|---|---|
 | ~~1~~ | ~~Vidéos des 6 matchs JO 2024 pas reçues~~ : **reçues le 2026-12-16** (~200 Go, en local chez un membre en attendant l'espace S3 de l'école) | | |
-| ~~2~~ | ~~Poids TrackNet en Keras~~ : **convertis le 2026-12-17** (modèle `tracknet_keras`). Reste à les publier sur le Hub | | |
+| ~~2~~ | ~~Poids TrackNet en Keras~~ : **convertis et publiés sur le Hub le 2026-12-17** (modèle `tracknet_keras`) | | |
 | 3 | Garage seulement en local | les jobs GPU HF ne peuvent pas lire les vidéos | équipe : choisir un hébergement (`storage.md`) |
 | 4 | Autorisation FFVB pas écrite | entraînement et stockage juridiquement fragiles | Lionel / FFVB |
 
@@ -111,15 +111,16 @@ stats) contre DataVolley, et à publier les poids sur le Hub (ils sont en local)
 - `best_lionel.pt` détecte aussi `ball` et `net` : exclus du pipeline de gestes
   (`classes: [2..12]`), mais la classe `ball` est une piste de détecteur de ballon.
 - Crédits HF partagés (150 $) : tester sur un extrait avant un match, toujours un `--timeout`.
-- Les configs par défaut pointent vers des poids **locaux** (`data/weights/tracknet_keras.pt`,
-  `data/weights/game_state_ball.joblib`) : `kyberia job run` et l'app web échoueront tant
-  qu'ils ne sont pas publiés sur le Hub et référencés en `hf://`.
+- Les configs pointent vers la **dernière version** du dépôt `dev`
+  (`hf://dev/tracknet_keras/…`, `hf://dev/game_state/…`) : republier un poids change le
+  résultat de tous les runs suivants. Pour la production : dépôt `prod` et tag (`@v1.0`).
 
 ## Prochaines étapes
 
 1. Relire `dev`, puis le merger dans `main`.
-2. Fait : poids TrackNet convertis et JEU / NON_JEU appris (`data/weights/`). Reste : publier
-   `tracknet_keras.pt` et `game_state_ball.joblib` sur le Hub (les configs pointent en local).
+2. Fait : poids TrackNet convertis, JEU / NON_JEU appris, les deux publiés sur le Hub
+   (`dev`) et utilisés par les configs. Reste : un premier `kyberia job run` (bloqué par le
+   point 6).
 3. Fait : dataset de gestes régénéré, avec un **jeu de test par match** (ITA-FRA). Reste :
    entraîner le modèle de gestes (1 image sur 10 par match, `data.params.train_stride`), puis
    le comparer à `best_lionel.pt` sur le test, en vérifiant que ce dernier ne l'a pas vu.

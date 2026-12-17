@@ -22,8 +22,10 @@ steps:
     params:
       # Entraîné sur le ballon de `tracknet_keras` avec tracknet_keras.pt (pas « occlusion »,
       # moins bon : F1 0,93 contre 0,95 sur FRA-GER). Un autre détecteur de ballon change
-      # les caractéristiques : réentraîner. À publier sur le Hub (hf://...).
-      model: data/weights/game_state_ball.joblib
+      # les caractéristiques : réentraîner. Publié le 2026-12-17 (sortie de
+      # scripts/train_game_state.py, scores dans game_state_ball.json à côté).
+      # Un .joblib est un pickle : ne charger que depuis nos dépôts.
+      model: hf://dev/game_state/game_state_ball.joblib
       # 0,3 : choisi sur FRA-GER. Même précision qu'à 0,5 (0,92-0,93), plus d'échanges
       # courts retrouvés (196 contre 190 sur 214).
       threshold: 0.3
