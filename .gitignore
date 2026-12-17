@@ -29,3 +29,5 @@ outputs/
 # Secrets (voir .env.example)
 .env
 !.env.example
+
+CLAUDE.md
