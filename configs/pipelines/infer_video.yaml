@@ -33,15 +33,16 @@ steps:
   - name: infer
     params:
       key: ball
-      batch_size: 9          # multiple de seq_len : fenêtres de 3 frames alignées
+      # 16 triplets : meilleur débit sans saturer un GPU de 12 Go (voir infer_ball.yaml).
+      batch_size: 16
       model:
-        name: tracknet
-        # À publier après conversion des poids Keras de l'ancienne équipe
-        # (tracknet_weights.h5) ou après réentraînement.
-        weights: hf://dev/tracknet/best.pt
+        # TrackNet de l'ancienne équipe, converti en PyTorch (scripts/convert_tracknet_keras.py).
+        # Le classifieur JEU / NON_JEU de l'analyse est entraîné sur CE ballon.
+        name: tracknet_keras
+        # À publier sur le Hub (hf://...) pour les jobs et l'app web.
+        weights: data/weights/tracknet_keras.pt
         params:
-          seq_len: 3
-          input_size: [288, 512]
+          # 0.5 : seuil de l'ancienne équipe (CONFIDENCE_THRESHOLD).
           threshold: 0.5
 
   - name: infer

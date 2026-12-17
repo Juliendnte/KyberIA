@@ -10,7 +10,7 @@ from kyberia.analysis.complexes import complexes_for_rally
 from kyberia.analysis.court import LANDMARKS, CourtCalibration, CourtCalibrations, zone_of
 from kyberia.analysis.match import MatchData, VideoInfo, load_match
 from kyberia.analysis.stats import compute_stats
-from kyberia.core.config import AnalysisConfig, load_config
+from kyberia.core.config import AnalysisConfig, ComponentConfig, load_config
 from kyberia.workflows.match import restats
 
 FPS = 30
@@ -65,8 +65,17 @@ def test_runs():
     assert runs(np.array([0, 1, 1, 0, 1])) == [(1, 3), (4, 5)]
 
 
-def test_default_analysis_end_to_end(tmp_path):
+def default_config_with_rules() -> AnalysisConfig:
+    """default.yaml avec l'étape `game_state` (règles) à la place du classifieur : son fichier
+    de modèle n'existe pas en test, et ces tests vérifient l'enchaînement, pas le découpage."""
     cfg = load_config("configs/analysis/default.yaml", AnalysisConfig)
+    i = next(i for i, s in enumerate(cfg.steps) if s.name == "game_state_model")
+    cfg.steps[i] = ComponentConfig(name="game_state")
+    return cfg
+
+
+def test_default_analysis_end_to_end(tmp_path):
+    cfg = default_config_with_rules()
     match = AnalysisPipeline.from_config(cfg).run(make_match())
 
     rallies = match.tables["rallies"]
@@ -139,9 +148,7 @@ def test_complexes(sides, expected):
 
 
 def test_stats_and_restats(tmp_path):
-    match = AnalysisPipeline.from_config(
-        load_config("configs/analysis/default.yaml", AnalysisConfig)
-    ).run(make_match())
+    match = AnalysisPipeline.from_config(default_config_with_rules()).run(make_match())
     actions = match.tables["actions"]
     actions[["side", "zone", "complex", "outcome"]] = ["near", 5, "K2", "gagne"]
     match.save(tmp_path)
