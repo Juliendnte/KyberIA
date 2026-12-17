@@ -42,7 +42,7 @@ vidéo → Source → infer(players) → infer(ball) → infer(gestures) → exp
                                                          predictions.csv + .meta.json
                                                                            │
              ┌──────────── kyberia match (analyse) ──────────────────────┐ ↓
-             court_projection → game_state → trajectory → contacts → assign_actions
+             court_projection → game_state_model → trajectory → contacts → assign_actions
                                                        → complexes → stats → analysis/*.csv
                                                                            │
                                      correction manuelle de actions.csv → kyberia restats
@@ -58,7 +58,8 @@ Chaque étape déclare `requires` / `produces` : un ordre impossible échoue au 
 | Étape | Produit | Méthode actuelle |
 |---|---|---|
 | `court_projection` | `players.court_x/y, side, zone` | homographie depuis ≥ 4 repères du terrain cliqués (par position de caméra) |
-| `game_state` | `ball.game_state`, `rallies` | règles absence / immobile / confiance + échange ≥ 3 s |
+| `game_state_model` | `ball.game_state`, `rallies` | classifieur (arbres de gradient) sur des caractéristiques du ballon, appris sur les échanges DataVolley (`scripts/train_game_state.py`) |
+| `game_state` | idem | règles absence / immobile / confiance + échange ≥ 3 s : gardée comme référence, plus utilisée par défaut |
 | `trajectory` | `ball.smooth_*, angle, traj_change` | Savitzky-Golay par segment, angle à ±k frames |
 | `contacts_from_trajectory` | `contacts` | pics de changement de direction (baseline héritée) |
 | `assign_actions` | `actions` | joueur le plus proche du ballon + geste qui le recouvre |
@@ -70,7 +71,10 @@ côté caméra = équipe filmée (protocole : la caméra est toujours derrière 
 
 **Remplacer une méthode** (ex. un vrai détecteur de contacts) : nouvelle classe, nouveau nom
 dans le registre, même tableau en sortie ; on la choisit dans `configs/analysis/*.yaml`.
-On compare les deux avec `kyberia.evaluation` sur le même jeu de test.
+On compare les deux avec `kyberia.evaluation` sur le même jeu de test ; la référence des
+matchs JO 2024, ce sont les fichiers DataVolley (`kyberia datavolley`, `kyberia eval-rallies`
+pour le découpage en échanges). `scripts/render_analysis.py` produit une vidéo de revue
+(ballon, contacts, JEU / NON_JEU comparé à DataVolley, gestes).
 
 ```python
 # src/kyberia/analysis/contacts_model.py   (puis l'importer dans analysis/__init__.py)
@@ -140,3 +144,5 @@ trajectoire…), hériter de `Step` et implémenter `__call__(frames) -> Iterato
 - YOLO : format Ultralytics (`configs/datasets/*.yaml`). Découpage train / val / test
   **par match**, jamais par image.
 - TrackNet : `<split>/<clip>/labels.csv` (`frame,visible,x,y`) + images (voir `models/tracknet/dataset.py`).
+  Le modèle utilisé à l'inférence est pour l'instant `tracknet_keras` (TrackNet de l'ancienne
+  équipe converti par `scripts/convert_tracknet_keras.py`), poids dans `data/weights/`.

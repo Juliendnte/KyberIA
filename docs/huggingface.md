@@ -131,6 +131,9 @@ de `hub.yaml`, puis lance `kyberia <commande>`. Logs en direct, puis durée et c
 ## À faire
 
 1. Créer `ynov/kyberia-models` (prod) et y publier une `v1.0` après validation.
-2. Publier les poids TrackNet une fois convertis en PyTorch (`tracknet/best.pt`).
+2. Publier les poids convertis le 2026-12-17 (`data/weights/tracknet_keras.pt`) et le
+   classifieur JEU / NON_JEU (`data/weights/game_state_ball.joblib`), puis remplacer les
+   chemins locaux par des `hf://` dans `configs/pipelines/infer_video*.yaml` et
+   `configs/analysis/default.yaml` : sans ça, un job ne les trouve pas.
 3. Décider du propriétaire final des dépôts (org `ynov` ou org de Lionel) : changer
    `configs/hub.yaml` suffit, les configs utilisent des alias.

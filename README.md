@@ -5,7 +5,7 @@ produire ses statistiques **par poste** (zones 1 à 6, complexes K0–K5), jamai
 
 ```
 vidéo ─► inférence (YOLO joueurs + suivi, TrackNet ballon, YOLO gestes) ─► predictions.csv
-      ─► analyse (échanges, trajectoire, contacts, actions, complexes) ─► stats par poste
+      ─► analyse (JEU / NON_JEU, trajectoire, contacts, actions, complexes) ─► stats par poste
 ```
 
 ## Installation
@@ -37,6 +37,8 @@ uv run kyberia pipeline configs/pipelines/infer_video_preview.yaml -v video=data
 uv run kyberia analyze outputs/m1/predictions.csv outputs/m1/analysis
 uv run kyberia train configs/experiments/yolo_gestures.yaml -s train.epochs=5
 uv run kyberia hub push-run runs/yolo_gestures/latest              # publier des poids
+uv run kyberia datavolley match.dvw outputs/m1/datavolley          # référence DataVolley -> CSV
+uv run kyberia eval-rallies outputs/m1/analysis match.dvw          # échanges détectés vs DataVolley
 uv run kyberia storage put data/raw/m1.mp4 s3://kyberia-raw/m1.mp4 # envoyer sur Garage
 
 uv run kyberia list                                                # composants disponibles
@@ -60,17 +62,18 @@ data/                 raw/ → interim/ → processed/, cache/   (hors git, sour
 runs/                 sorties d'entraînement : runs/<expérience>/<date>/ + latest (hors git)
 outputs/              sorties d'inférence et d'analyse (hors git)
 deploy/               Garage (stockage S3 auto-hébergé) en docker compose
-docs/                 architecture, Hugging Face, stockage
-scripts/              scripts ponctuels (conversion d'annotations…)
+docs/                 état du projet, architecture, Hugging Face, stockage, app web
+scripts/              scripts ponctuels : conversion d'annotations et de TrackNet Keras,
+                      entraînement JEU / NON_JEU, vidéo de revue d'une analyse
 src/kyberia/
   core/               registres, types partagés (Frame, Prediction…), schémas de config
   pipelines/          moteur de frames : Source → Step → Step → …
   preprocessing/      sources vidéo / images, transformations, filtres, export CSV
   inference/          étape `infer` (applique un modèle) + visualisation
-  models/             interface VisionModel ; yolo/, tracknet/
+  models/             interface VisionModel ; yolo/, tracknet/ (dont tracknet_keras)
   training/           lancement d'expérience + boucle PyTorch générique
   analysis/           analyse de match : terrain, phases de jeu, contacts, actions, stats
-  evaluation/         métriques (F1 à tolérance, ballon, trajectoire)
+  evaluation/         métriques (F1 à tolérance, ballon, trajectoire), DataVolley, échanges
   hub/                poids sur le Hub (hf://…), publication, HF Jobs
   storage.py          fichiers locaux ou Garage (s3://…)
   workflows/          `kyberia match` : inférence + analyse + stockage
@@ -84,4 +87,5 @@ tests/
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : principes, flux de données, comment étendre
 - [docs/huggingface.md](docs/huggingface.md) : poids, jobs GPU, coûts
 - [docs/storage.md](docs/storage.md) : Garage, buckets, accès depuis les jobs
+- [docs/web.md](docs/web.md) : app web (envoi de la vidéo, calibration, revue)
 - [CONTRIBUTING.md](CONTRIBUTING.md) : travail en équipe

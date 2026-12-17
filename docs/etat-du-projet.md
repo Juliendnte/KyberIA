@@ -1,14 +1,15 @@
 # État du projet
 
-> Dernière mise à jour : **16 décembre 2026**. À tenir à jour à chaque étape importante
+> Dernière mise à jour : **17 décembre 2026**. À tenir à jour à chaque étape importante
 > (c'est aussi la base de la documentation de passation pour la prochaine équipe).
 
 ## En une phrase
 
 L'architecture est complète et testée de bout en bout sur des données synthétiques. La
-détection des joueurs avec suivi et le stockage Garage marchent pour de vrai. Il n'y a pas
-encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont reçues**
-(2026-12-16, ~200 Go en local), il manque surtout des **poids TrackNet** en PyTorch.
+détection des joueurs avec suivi, le stockage Garage, le **ballon** (TrackNet hérité, converti
+en PyTorch) et le découpage **JEU / NON_JEU** (classifieur appris sur DataVolley) tournent sur
+les vrais matchs JO 2024. Reste à évaluer le reste de la chaîne (contacts, actions, complexes,
+stats) contre DataVolley, et à publier les poids sur le Hub (ils sont en local).
 
 ## Dépôt
 
@@ -110,6 +111,9 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 - `best_lionel.pt` détecte aussi `ball` et `net` : exclus du pipeline de gestes
   (`classes: [2..12]`), mais la classe `ball` est une piste de détecteur de ballon.
 - Crédits HF partagés (150 $) : tester sur un extrait avant un match, toujours un `--timeout`.
+- Les configs par défaut pointent vers des poids **locaux** (`data/weights/tracknet_keras.pt`,
+  `data/weights/game_state_ball.joblib`) : `kyberia job run` et l'app web échoueront tant
+  qu'ils ne sont pas publiés sur le Hub et référencés en `hf://`.
 
 ## Prochaines étapes
 
@@ -126,5 +130,7 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
    comparer nos actions, complexes et stats par poste à cette référence ; interpréter les
    codes `$$&` (~100 lignes par match, sans doute des fins d'échange non attribuées).
 5. Évaluer la chaîne actuelle (ballon, contacts, gestes) : c'est la baseline à battre.
+   `scripts/render_analysis.py` rend une vidéo de revue d'un extrait (ballon, contacts,
+   JEU / NON_JEU du modèle contre DataVolley, gestes).
 6. Héberger Garage et faire tourner un premier `kyberia job run` sur un extrait.
 7. Les deux veilles (ballon, gestes) → choix des modèles.
