@@ -14,7 +14,7 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 
 - `github.com/Juliendnte/KyberIA`. Le travail est sur **`dev`**. `main` est resté au commit
   initial : à mettre à jour par une PR depuis `dev` une fois cette base relue.
-- 71 tests, tous verts (`uv run pytest`) ; ruff propre.
+- 73 tests, tous verts (`uv run pytest`) ; ruff propre.
 - L'ancien dépôt (`KYBERIA`, équipe précédente) sert d'archive : n'y reprendre que de la
   logique, jamais le README (il décrit un système qui n'existe pas).
 
@@ -35,7 +35,8 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 | **Entraînement YOLO gestes** (`kyberia train`) | 1 epoch de test en local (RTX 5070), mAP50 0,15 sur FRA-GER ; images de FRA-SRB uniquement, donc **pas une baseline** |
 | **Revue visuelle des gestes** (`configs/pipelines/review_gestures.yaml`) | FRA-GER entier rendu le 2026-12-17 : 244 384 frames en 69 min (RTX 5070, NVENC), 6,3 Go |
 | **TrackNet hérité en PyTorch** (`tracknet_keras`, `scripts/convert_tracknet_keras.py`) | heatmaps identiques à TensorFlow (écart 1e-6 sur CPU, même pic sur 10/10 triplets de FRA-GER) ; poids en local dans `data/weights/`, pas encore sur le Hub |
-| **Ballon + JEU / NON_JEU sur FRA-GER entier** (`infer_ball.yaml`, `kyberia eval-rallies`) | voir « Méthodes » : rappel du jeu 97 %, mais précision 22 % |
+| **Ballon sur les 6 matchs JO** (`infer_ball.yaml`) | positions dans `outputs/ball/<match>/` ; calage DataVolley / vidéo vérifié sur les 6 (décalage 0 à 2 s) |
+| **Classifieur JEU / NON_JEU** (`game_state_model`, `scripts/train_game_state.py`) | test ITA-FRA : précision 0,94, rappel 0,99, 130/137 échanges, 3 fictifs, 0 fusionné (règles : 0,23 / 128 fictifs) |
 | Compatibilité `huggingface_hub` 2.6 (fonctions et paramètres utilisés) | introspection, sans appel facturé |
 
 ## En place mais jamais lancé
@@ -58,7 +59,7 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 
 | Sujet | Aujourd'hui | Limite connue |
 |---|---|---|
-| JEU / NON_JEU | règles sur le ballon seul (absence, immobile, confiance) | FRA-GER (2026-12-17) : le vrai jeu = 18 % du match, détecté = 64 %. Rappel 97 %, précision 22 % ; 203/214 échanges trouvés mais 172 échanges fictifs. Le ballon est vraiment visible et en mouvement hors jeu (renvoyé au serveur, échauffement, pauses de set) : il faut un autre signal |
+| JEU / NON_JEU | classifieur (arbres de gradient, 43 caractéristiques du ballon sur 0,5 à 8 s), appris sur 4 matchs JO avec les échanges DataVolley | rate surtout les points sur faute de service (~2 s, ballon à peine en vol). Jamais testé sur une vidéo amateur ; lié au ballon de `tracknet_keras` (réentraîner si le détecteur change). Les règles (`game_state`) classaient 64 % du match en JEU contre 18 % réels |
 | Contacts | changement de direction du ballon > 60° | rebonds, filet et antennes donnent des faux positifs |
 | Complexes K0–K5 | ordre des possessions + geste pour K4 / K5 | règles à valider avec Lionel ; l'adversaire (loin) est mal détecté |
 | Gestes | `best_lionel.pt` (ancienne équipe), correspondance des 11 gestes remplie | jamais évalué sur un jeu de test séparé par match |
@@ -113,8 +114,8 @@ encore eu d'analyse d'un vrai match : les **vidéos des 5 matchs JO 2024 sont re
 ## Prochaines étapes
 
 1. Relire `dev`, puis le merger dans `main`.
-2. Fait : poids TrackNet convertis (`data/weights/tracknet_keras*.pt`). Reste : les publier
-   sur le Hub, et refaire le JEU / NON_JEU (voir « Méthodes »).
+2. Fait : poids TrackNet convertis et JEU / NON_JEU appris (`data/weights/`). Reste : publier
+   `tracknet_keras.pt` et `game_state_ball.joblib` sur le Hub (les configs pointent en local).
 3. Fait : dataset de gestes régénéré, avec un **jeu de test par match** (ITA-FRA). Reste :
    entraîner le modèle de gestes (1 image sur 10 par match, `data.params.train_stride`), puis
    le comparer à `best_lionel.pt` sur le test, en vérifiant que ce dernier ne l'a pas vu.
